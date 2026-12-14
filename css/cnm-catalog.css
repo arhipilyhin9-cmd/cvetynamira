@@ -671,6 +671,25 @@ html.cnm-lock { overflow: clip; }
 .cnm-prow__msg { margin: 6px 0 0; font-size: 14px; color: var(--cnm-ink-soft); min-height: 0; }
 .cnm-prow__msg:empty { display: none; }
 .cnm-prow__msg--err { color: var(--cnm-err); }
+/* "Мои букеты": удаление в строке названия, вдали от цены и "Сохранить" */
+.cnm-prow__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.cnm-prow__head .cnm-prow__name { margin: 0; padding-top: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cnm-dialog .cnm-prow__del {
+  flex: none;
+  min-height: 44px;
+  margin: -11px -8px -11px 0;
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--cnm-ink-soft);
+  text-decoration-color: var(--cnm-ink-35);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cnm-dialog .cnm-prow__del:hover { color: var(--cnm-err); text-decoration-color: currentColor; }
+}
+.cnm-prow--gone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 68px; }
+.cnm-prow__gone { margin: 0; font-size: 15px; color: var(--cnm-ink-soft); }
+.cnm-prow--gone .cnm-pseudo { min-height: 44px; }
+.cnm-prices__empty { margin: 8px 0 0; font-size: 15px; color: var(--cnm-ink-soft); }
 
 .cnm-legacy-note { margin: 12px 0 0; font: 16px var(--cnm-font-ui); color: var(--cnm-ink); }
 
@@ -709,6 +728,10 @@ html.cnm-lock { overflow: clip; }
 /* кнопки на видеообложке салона */
 .cnm-hero-actions { position: relative; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 28px; }
 .cnm-hero-actions .container { margin: 0; }
+/* обе кнопки обложки одной типографики: как у "Сделать заказ" (1.1em от системного шрифта кнопки 13,33 px), задано явно для всех браузеров */
+.cnm-hero-actions .container a span { font-size: 14.67px; }
+/* у "Сделать заказ" тонкая светлая рамка от системной кнопки: задаём её явно обеим, одинаково во всех браузерах */
+.cnm-hero-actions .container { box-sizing: content-box; padding: 1px; border: 1px solid #767676; border-radius: 0; background: #efefef; font: inherit; }
 /* "Выбрать букет": без подчёркивания ссылки во всех состояниях, фокус с клавиатуры виден как свечение их кнопки */
 .cnm-hero-actions .container a[href="#catalog"],
 .cnm-hero-actions .container a[href="#catalog"]:link,
