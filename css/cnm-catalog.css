@@ -750,3 +750,11 @@ html.cnm-lazybg .bg_4:not(.cnm-bg-in), html.cnm-lazybg .bg_5:not(.cnm-bg-in) {
   .header .menu { visibility: hidden; transition: max-height .2s ease-out, visibility 0s linear .2s; }
   .header .menu-btn:checked ~ .menu { visibility: visible; transition: max-height .2s ease-out; }
 }
+
+/* их фирменные кнопки (.container a): без подчёркивания ссылки во всех состояниях, как на их живом сайте */
+.container a,
+.container a:link,
+.container a:visited,
+.container a:hover,
+.container a:focus,
+.container a:active { text-decoration: none; }
