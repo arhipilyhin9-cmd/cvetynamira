@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "currency": "₽",
+  "priceNote": "пример",
+  "demoNote": "Демо · Фотографии, ассортимент и цены для примера",
+  "delivery": "Бесплатная доставка до 40 км",
+  "categories": [
+    {
+      "id": "roses",
+      "title": "Розы"
+    },
+    {
+      "id": "mixed",
+      "title": "Сборные"
+    },
+    {
+      "id": "box",
+      "title": "В коробке"
+    }
+  ],
+  "items": [
+    {
+      "id": "roses-101",
+      "title": "101 роза",
+      "price": 16900,
+      "category": "roses",
+      "featured": true,
+      "photo": "img/catalog/roses-101-pink",
+      "alt": "Букет из 101 розовой розы с зелёной лентой",
+      "photoNote": "Фото для примера"
+    },
+    {
+      "id": "roses-50",
+      "title": "50 роз",
+      "price": 8900,
+      "category": "roses",
+      "photo": "img/catalog/roses-50-red",
+      "alt": "Букет красных роз в белой упаковке с красной лентой",
+      "photoNote": "Фото для примера"
+    },
+    {
+      "id": "roses-500",
+      "title": "500 роз",
+      "price": 69000,
+      "category": "roses",
+      "photo": "img/catalog/roses-500-red",
+      "alt": "Плотный массив красных роз в чёрной упаковке, крупный план",
+      "photoNote": "Фото для примера"
+    },
+    {
+      "id": "spray-roses",
+      "title": "Кустовые розы",
+      "price": 5200,
+      "category": "roses",
+      "photo": "img/catalog/spray-roses-mix",
+      "alt": "Разноцветные кустовые розы в голубой упаковке"
+    },
+    {
+      "id": "roses-hydrangea",
+      "title": "Розы с гортензией",
+      "price": 7400,
+      "category": "mixed",
+      "photo": "img/catalog/white-roses-hydrangea",
+      "alt": "Светлые розы и сиреневая гортензия в белой упаковке"
+    },
+    {
+      "id": "chrysanthemum",
+      "title": "Сборный с хризантемами",
+      "price": 4800,
+      "category": "mixed",
+      "photo": "img/catalog/chrysanthemum-mix",
+      "alt": "Сборный букет с зелёными хризантемами в чёрной упаковке"
+    },
+    {
+      "id": "sunflower",
+      "title": "Сборный с подсолнухом",
+      "price": 5600,
+      "category": "mixed",
+      "photo": "img/catalog/sunflower-mix",
+      "alt": "Сборный букет с подсолнухом и розами в бежевой упаковке"
+    },
+    {
+      "id": "hatbox",
+      "title": "Коробка с розами и гортензией",
+      "price": 6900,
+      "category": "box",
+      "photo": "img/catalog/hatbox-spray-roses",
+      "alt": "Кустовые розы и синяя гортензия в бежевой шляпной коробке"
+    },
+    {
+      "id": "alstroemeria",
+      "title": "Розы с альстромерией",
+      "price": 5300,
+      "category": "mixed",
+      "photo": "img/catalog/white-roses-alstroemeria",
+      "alt": "Светлые розы, альстромерия и лимониум в бежевой упаковке"
+    }
+  ],
+  "panelSample": {
+    "title": "Розовые розы",
+    "price": 8900,
+    "category": "roses",
+    "photo": "img/catalog/pink-roses-sample",
+    "alt": "Розовые розы в перламутровой упаковке"
+  }
+}
