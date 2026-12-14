@@ -71,12 +71,18 @@
       '</div></article>';
   }
 
+  /* позиции, которые видны в каталоге (удалённые в панели скрыты до возврата) */
+  function liveItems(data) {
+    return data.items.filter(function (it) { return !it.removed; });
+  }
+
   function toolsHTML(data, state) {
     state = state || {};
     var cat = state.category || 'all';
     var cats = [{ id: 'all', title: 'Все' }].concat(data.categories);
     var used = {};
-    data.items.forEach(function (it) { used[it.category] = true; });
+    var live = liveItems(data);
+    live.forEach(function (it) { used[it.category] = true; });
     var catBtns = cats.filter(function (c) { return c.id === 'all' || used[c.id]; }).map(function (c) {
       return '<button type="button" data-act="cat" data-cat="' + esc(c.id) + '" aria-pressed="' + (c.id === cat) + '">' + esc(c.title) + '</button>';
     }).join('');
@@ -84,19 +90,19 @@
     return '<div class="cnm-tools">' +
       '<p class="cnm-demo"><span>' + esc(data.demoNote) + '</span><span class="cnm-demo__sep" aria-hidden="true"> · </span>' +
       '<button type="button" class="cnm-link" data-act="panel">Попробовать добавить букет</button></p>' +
-      '<div class="cnm-tools__row">' +
+      (live.length ? '<div class="cnm-tools__row">' +
       '<nav class="cnm-cats" aria-label="Категории букетов">' + catBtns + '</nav>' +
       '<div class="cnm-sort" role="group" aria-label="Порядок по цене"><span class="cnm-sort__label">Цена</span>' +
       '<button type="button" data-act="sort" data-sort="asc" aria-pressed="' + (sort === 'asc') + '">дешевле</button>' +
       '<button type="button" data-act="sort" data-sort="desc" aria-pressed="' + (sort === 'desc') + '">дороже</button>' +
-      '</div></div></div>';
+      '</div></div>' : '') + '</div>';
   }
 
   /* Список видимых позиций и режим (заглавная или ровная сетка) */
   function view(data, state) {
     state = state || {};
     var cat = state.category || 'all';
-    var items = data.items.filter(function (it) { return cat === 'all' || it.category === cat; });
+    var items = liveItems(data).filter(function (it) { return cat === 'all' || it.category === cat; });
     if (state.sort === 'asc' || state.sort === 'desc') {
       var k = state.sort === 'asc' ? 1 : -1;
       items = items.slice().sort(function (a, b) { return k * (a.price - b.price); });
@@ -116,7 +122,8 @@
       html += cardHTML(it, data, { hero: hero, eager: false });
       if (hero) { heroDone = true; html += tools; }
     });
-    if (!v.items.length) html = tools + '<p class="cnm-empty">В этой категории пока нет букетов.</p>';
+    if (!v.items.length) html = tools + '<p class="cnm-empty">' +
+      (liveItems(data).length ? 'В этой категории пока нет букетов.' : 'В каталоге пока нет букетов. Добавить новый можно в панели.') + '</p>';
     return { html: html, plain: !heroDone, count: v.items.length };
   }
 
@@ -132,6 +139,6 @@
 
   return {
     esc: esc, fmtPrice: fmtPrice, imgHTML: imgHTML, priceHTML: priceHTML, splitTitle: splitTitle,
-    cardHTML: cardHTML, toolsHTML: toolsHTML, view: view, gridHTML: gridHTML, sectionInnerHTML: sectionInnerHTML
+    cardHTML: cardHTML, toolsHTML: toolsHTML, liveItems: liveItems, view: view, gridHTML: gridHTML, sectionInnerHTML: sectionInnerHTML
   };
 });

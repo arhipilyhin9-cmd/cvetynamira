@@ -54,6 +54,35 @@
     this.emit('price', it);
     return '';
   };
+  /* удаление с возвратом: букет помечается и сразу пропадает из каталога, место в списке сохраняется,
+     поэтому несколько удалений подряд отменяются независимо; purge убирает его окончательно */
+  Store.prototype.live = function () {
+    return this.data.items.filter(function (it) { return !it.removed; });
+  };
+  Store.prototype.fixCategory = function () {
+    var cat = this.state.category;
+    if (cat !== 'all' && !this.live().some(function (it) { return it.category === cat; })) this.state.category = 'all';
+  };
+  Store.prototype.removeItem = function (id) {
+    var it = this.get(id);
+    if (!it || it.removed) return null;
+    it.removed = true;
+    this.fixCategory();
+    this.emit('remove', it);
+    return it;
+  };
+  Store.prototype.restoreItem = function (id) {
+    var it = this.get(id);
+    if (!it || !it.removed) return null;
+    delete it.removed;
+    this.emit('restore', it);
+    return it;
+  };
+  Store.prototype.purgeItem = function (id) {
+    var i = this.data.items.length;
+    while (i--) if (this.data.items[i].id === id && this.data.items[i].removed) { this.data.items.splice(i, 1); return true; }
+    return false;
+  };
   /* item: {title, price, category, src | photo, alt} */
   Store.prototype.validateItem = function (item) {
     var e = {};
