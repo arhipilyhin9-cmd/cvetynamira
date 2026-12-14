@@ -1,0 +1,752 @@
+/* Цветы на Мира - каталог. Все классы с префиксом cnm-, чужие стили не трогаем. */
+:root {
+  /* палитра салона (решение промта), белый и чёрный слегка тонированы */
+  --cnm-bg: #C7C7C7;
+  --cnm-paper: #EEEFED;
+  --cnm-sheet: #F3F3F1;
+  --cnm-ink: #0E1538;
+  --cnm-ink-soft: #3B4156;
+  --cnm-ink-60: rgba(14, 21, 56, .6);
+  --cnm-ink-50: rgba(14, 21, 56, .5);
+  --cnm-ink-35: rgba(14, 21, 56, .35);
+  --cnm-line: rgba(14, 21, 56, .22);
+  --cnm-line-soft: rgba(14, 21, 56, .18);
+  --cnm-err: #A3122E;
+  --cnm-white: #FDFDFC;
+  --cnm-white-47: rgba(253, 253, 252, .47);
+  --cnm-white-08: rgba(253, 253, 252, .075);
+  --cnm-black: #050608;
+  --cnm-field-line: #8F94A3;
+  --cnm-placeholder: #6A6F7E;
+  /* свечение фирменной кнопки салона, как на их сайте */
+  --cnm-glow-pink: #f0075b;
+  --cnm-glow-green: #1aff22;
+  /* затемнение фонов их секций до подгрузки */
+  --cnm-shade-30: rgba(5, 6, 8, .3);
+  --cnm-shade-26: rgba(5, 6, 8, .26);
+  --cnm-shade-bg: #8d8f8c;
+  /* макеты сообщений ВК и WhatsApp повторяют цвета приложений */
+  --cnm-vk-border: #DCE1E6;
+  --cnm-vk-name: #2A5885;
+  --cnm-vk-bubble: #EBEDF0;
+  --cnm-vk-time: #67727F;
+  --cnm-wa-bg: #EFEAE2;
+  --cnm-wa-head: #54656F;
+  --cnm-wa-text: #111B21;
+  --cnm-wa-time: #667781;
+  --cnm-wa-shadow: rgba(11, 20, 26, .13);
+  --cnm-font-ui: Involve-Regular, Arial, sans-serif;
+  --cnm-font-display: PoiretOne, serif;
+  --cnm-font-msg: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --cnm-ease: cubic-bezier(.2, .7, .2, 1);
+  /* стена и подставка снимка "101 роза" по высоте кадра (снято с левого края фото) */
+  --cnm-hero-wall: linear-gradient(to bottom, #E7E8E6 0%, #EAECEA 15%, #EBEBE9 22%, #E8E7E3 32%, #E7E5E0 42%, #E6E6E1 50%, #E5E5E2 60%, #E2E2E0 70%, #DDDDDB 80%, #D8DAD7 87.5%, #EEE9E1 88.6%, #F6F0E8 90%, #FBF4EC 95%, #FBF6ED 100%);
+  --cnm-hero-wall-r: linear-gradient(to bottom, #E2E7E5 0%, #E1E6E4 10%, #DDE0DF 20%, #DFDFDB 35%, #DFE0DD 50%, #DFE0DD 65%, #DDDEDB 72%, #D9D9D7 80%, #D3D6D4 85%, #CDCFCE 90%, #C4C8C7 95%, #C2C4C2 100%);
+}
+.cnm {
+  background: var(--cnm-bg);
+  color: var(--cnm-ink);
+  font-family: var(--cnm-font-ui);
+  padding: 18px 0 44px;
+  scroll-margin-top: 58px;
+}
+.cnm *, .cnm-dialog * { box-sizing: border-box; }
+.cnm-inner { max-width: 1240px; margin: 0 auto; padding: 0 12px; }
+
+.cnm-title {
+  font-family: var(--cnm-font-display);
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1;
+  text-align: center;
+  color: var(--cnm-ink);
+  margin: 0 0 16px;
+}
+
+/* ---------- сетка ---------- */
+.cnm-grid {
+  display: grid;
+  /* две колонки на телефоне, одна при крупном системном шрифте */
+  font-size: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6em), 1fr));
+  gap: 30px 12px;
+  align-items: start;
+}
+.cnm-card--hero, .cnm-tools, .cnm-empty { grid-column: 1 / -1; }
+.cnm-grid > * { min-width: 0; }
+.cnm-card > *, .cnm-card__body > * { min-width: 0; max-width: 100%; }
+.cnm-grid.cnm-grid--one { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- карточка ---------- */
+.cnm-card { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+.cnm-card__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: var(--cnm-paper);
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cnm-card__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .6s var(--cnm-ease);
+}
+.cnm-card__photo:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 3px; }
+.cnm-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 12px; flex: 1; }
+.cnm-card__title {
+  font-family: var(--cnm-font-ui);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0;
+  color: var(--cnm-ink);
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+.cnm-card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 8px; font-size: 17px; line-height: 1.35; }
+.cnm-price { white-space: nowrap; }
+/* фото для примера: спокойная строка под ценой, без плашек на фото */
+.cnm-card__note { margin: -6px 0 10px; font-size: 12px; line-height: 1.35; letter-spacing: .02em; color: var(--cnm-ink-soft); }
+.cnm-ex { font-size: 12px; color: var(--cnm-ink-soft); letter-spacing: .02em; }
+
+/* лёгкое действие обычной карточки */
+.cnm-order {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font: 15px/1 var(--cnm-font-ui);
+  color: var(--cnm-ink);
+  background: transparent;
+  border: 1px solid var(--cnm-ink-60);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cnm-order:active { transform: scale(.97); }
+.cnm-order:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 2px; }
+.cnm-order:disabled { color: var(--cnm-ink-soft); border-color: var(--cnm-ink-35); background: transparent; opacity: .7; cursor: not-allowed; }
+
+@media (hover: hover) and (pointer: fine) {
+  .cnm-card__photo:hover img { transform: scale(1.03); }
+  .cnm-order:not(:disabled):hover { background: var(--cnm-ink); color: var(--cnm-white); }
+}
+
+/* ---------- фирменная кнопка салона (главное действие) ---------- */
+.cnm-btn {
+  position: relative;
+  display: inline-flex;
+  height: 52px;
+  min-width: 150px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: var(--cnm-white);
+  cursor: pointer;
+  font: 17px/1 var(--cnm-font-ui);
+  transition: transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.cnm-btn::before, .cnm-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(45deg, var(--cnm-glow-pink), var(--cnm-ink), var(--cnm-glow-green));
+  transition: inset .2s ease, filter .2s ease;
+}
+.cnm-btn span {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26px;
+  background: var(--cnm-ink);
+  color: var(--cnm-white);
+  border: 1px solid var(--cnm-white-47);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cnm-btn span::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 60%;
+  height: 100%;
+  background: var(--cnm-white-08);
+  transform: skew(25deg);
+}
+.cnm-btn:active { transform: scale(.98); }
+.cnm-btn:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 4px; }
+.cnm-btn:focus-visible::before, .cnm-btn:focus-visible::after { inset: -3px; }
+.cnm-btn:focus-visible::after { filter: blur(10px); }
+@media (hover: hover) and (pointer: fine) {
+  .cnm-btn:hover::before { inset: -3px; }
+  .cnm-btn:hover::after { inset: -3px; filter: blur(10px); }
+}
+.cnm-btn--wide { width: 100%; }
+
+/* ---------- заглавная позиция ---------- */
+.cnm-card--hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  margin: 0 -12px;
+  background: var(--cnm-paper);
+}
+.cnm-card--hero .cnm-card__photo { grid-area: 1 / 1 / 2 / 3; cursor: pointer; }
+.cnm-card--hero .cnm-card__photo img {
+  -webkit-mask-image: linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
+}
+.cnm-card--hero .cnm-card__body {
+  grid-area: 2 / 1 / 3 / 3;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 6px 16px 18px;
+}
+.cnm-card--hero .cnm-card__photo { position: relative; }
+.cnm-hero-type {
+  position: absolute;
+  left: 5.5%;
+  bottom: 16.5%;
+  font-family: var(--cnm-font-display);
+  line-height: .86;
+  color: var(--cnm-ink);
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cnm-hero-num { display: block; font-size: clamp(66px, 20vw, 150px); letter-spacing: -.02em; }
+.cnm-hero-word { display: block; font-size: clamp(30px, 9vw, 64px); margin-top: .2em; padding-left: .06em; }
+.cnm-card--hero .cnm-card__price { margin: 0; font-size: 21px; }
+.cnm-card__meta { display: flex; flex-direction: column; gap: 2px; }
+.cnm-card--hero .cnm-card__note { margin: 0; }
+.cnm-card--hero .cnm-card__order { margin: 0 0 0 auto; }
+
+/* ---------- категории, демо-пометка ---------- */
+.cnm-tools { display: flex; flex-direction: column; gap: 6px; margin: -6px 0 -10px; }
+.cnm-demo { margin: 0; font-size: 13px; line-height: 1.55; color: var(--cnm-ink-soft); }
+.cnm-demo__sep { display: none; }
+.cnm-demo .cnm-link { display: block; font-size: 15px; min-height: 44px; padding: 11px 0; margin: -9px 0 -8px; }
+@media (min-width: 700px) {
+  .cnm-demo__sep { display: inline; }
+  .cnm-demo .cnm-link { display: inline; font-size: inherit; min-height: 0; padding: 2px 0; margin: 0; }
+}
+.cnm-link {
+  font: inherit;
+  color: var(--cnm-ink);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  margin: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-align: left;
+}
+.cnm-link:focus-visible, .cnm-cats button:focus-visible, .cnm-sort button:focus-visible,
+.cnm-switch button:focus-visible, .cnm-tabs button:focus-visible, .cnm-x:focus-visible, .cnm-back:focus-visible {
+  outline: 2px solid var(--cnm-ink);
+  outline-offset: 2px;
+}
+.cnm-tools__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 20px;
+  border-top: 1px solid var(--cnm-line);
+  border-bottom: 1px solid var(--cnm-line);
+}
+.cnm-cats { display: flex; flex-wrap: wrap; gap: 0 2px; margin: 0 -8px; }
+/* поле нажатия шире слова, видимое подчёркивание по слову */
+.cnm .cnm-cats > button { padding: 0 8px; min-width: 44px; }
+.cnm .cnm-cats > button::after { left: 8px; right: 8px; }
+.cnm-cats button, .cnm-sort button, .cnm-switch button, .cnm-tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: 16px/1 var(--cnm-font-ui);
+  color: var(--cnm-ink-soft);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cnm-cats button[aria-pressed="true"], .cnm-sort button[aria-pressed="true"],
+.cnm-switch button[aria-pressed="true"], .cnm-tabs button[aria-pressed="true"] { color: var(--cnm-ink); }
+.cnm-cats button::after, .cnm-sort button::after, .cnm-switch button::after, .cnm-tabs button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 1px;
+  background: var(--cnm-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .25s var(--cnm-ease);
+}
+.cnm-cats button[aria-pressed="true"]::after, .cnm-sort button[aria-pressed="true"]::after,
+.cnm-switch button[aria-pressed="true"]::after, .cnm-tabs button[aria-pressed="true"]::after { transform: scaleX(1); }
+.cnm-sort { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-sort button { font-size: 14px; }
+.cnm-sort__label { white-space: nowrap; }
+
+.cnm-delivery { margin: 34px 0 0; text-align: center; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-empty { margin: 30px 0; font-size: 16px; }
+.cnm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+
+/* только что добавленный букет */
+.cnm-card--new .cnm-card__photo { animation: cnm-new 2.6s ease-out both; }
+@keyframes cnm-new {
+  0%, 55% { outline: 2px solid var(--cnm-ink); outline-offset: 4px; }
+  100% { outline: 2px solid transparent; outline-offset: 4px; }
+}
+
+/* ---------- планшет и ПК ---------- */
+@media (min-width: 700px) {
+  .cnm { padding: 44px 0 64px; scroll-margin-top: 58px; }
+  .cnm-inner { padding: 0 28px; }
+  .cnm-title { font-size: 72px; margin-bottom: 22px; }
+  .cnm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 22px; }
+  .cnm-card--hero { grid-column: span 2; grid-row: span 2; margin: 0; }
+  .cnm-tools { order: -1; margin: 0 0 -16px; flex-direction: column-reverse; gap: 6px; }
+  .cnm-tools__row { border-top: 0; }
+  .cnm-demo { text-align: center; }
+  .cnm-hero-num { font-size: clamp(80px, 9vw, 132px); }
+  .cnm-hero-word { font-size: clamp(34px, 3.6vw, 52px); }
+  .cnm-hero-type { left: 6%; bottom: 15%; }
+  .cnm-card--hero { align-self: start; height: auto; grid-template-rows: auto auto; }
+  .cnm-card--hero .cnm-card__body { padding: 18px 34px 22px; }
+  .cnm-card--hero .cnm-card__price { font-size: 24px; }
+  .cnm-card--hero .cnm-btn { height: 56px; min-width: 200px; }
+}
+@media (min-width: 1000px) {
+  .cnm { scroll-margin-top: 59px; padding-top: 30px; }
+  .cnm-inner { padding: 0 40px; }
+  .cnm-title { font-size: 84px; margin-bottom: 8px; }
+  .cnm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 28px; }
+  .cnm-card__title { font-size: 17px; }
+  /* управление каталогом одной строкой: категории, демо-пометка с входом в панель, порядок по цене */
+  .cnm-tools {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 28px;
+    margin: 0 0 -18px;
+    border-bottom: 1px solid var(--cnm-line);
+  }
+  .cnm-tools__row { display: contents; }
+  .cnm-cats { grid-area: 1 / 1; }
+  .cnm-demo { grid-area: 1 / 2; text-align: center; line-height: 1.4; }
+  .cnm-sort { grid-area: 1 / 3; }
+  /* заглавная во всю ширину сетки, высота по экрану: при входе на #catalog
+     видны букет, название, цена и "Заказать"; остальные 8 позиций - два ровных ряда.
+     Фото прижато вправо, слева продолжается стена снимка (тон снят с края фото). */
+  .cnm-card--hero {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr) auto 13%;
+    grid-template-rows: 100%;
+    height: clamp(460px, calc(100vh - 282px), 640px);
+    background: var(--cnm-hero-wall-r) right / calc(13% + 40px) 100% no-repeat, var(--cnm-hero-wall);
+  }
+  .cnm-card--hero .cnm-card__photo {
+    grid-area: 1 / 2 / 2 / 3;
+    position: static;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 4 / 5;
+    background: transparent;
+    overflow: visible;
+  }
+  .cnm-card--hero .cnm-card__photo:hover img { transform: none; }
+  .cnm-card--hero .cnm-card__photo img {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, var(--cnm-black) 5%, var(--cnm-black) 95%, transparent 100%), linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, var(--cnm-black) 5%, var(--cnm-black) 95%, transparent 100%), linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .cnm-card--hero .cnm-hero-type { left: 6.5%; bottom: calc(13% + 162px); }
+  .cnm-hero-num { font-size: clamp(100px, 13vh, 150px); }
+  .cnm-hero-word { font-size: clamp(38px, 4.8vh, 56px); }
+  .cnm-card--hero .cnm-card__body {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / -1;
+    left: 6.5%;
+    bottom: 13%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 0;
+  }
+  .cnm-card--hero .cnm-card__price { font-size: 26px; }
+  .cnm-card--hero .cnm-card__note { font-size: 13px; }
+  .cnm-card--hero .cnm-card__order { margin: 0; }
+  .cnm-card--hero .cnm-btn { height: 54px; min-width: 190px; }
+}
+
+/* ---------- окна ---------- */
+html.cnm-lock { overflow: clip; }
+.cnm-dialog {
+  --cnm-line: var(--cnm-line-soft);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--cnm-sheet);
+  color: var(--cnm-ink);
+  font-family: var(--cnm-font-ui);
+  overflow: hidden;
+}
+.cnm-dialog::backdrop { background: var(--cnm-ink-50); }
+.cnm-dialog:focus { outline: none; }
+.cnm-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding: 72px 0 24px; }
+
+.cnm-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px 6px 20px;
+  background: var(--cnm-sheet);
+  border-bottom: 1px solid var(--cnm-line);
+}
+.cnm-bar__title { margin: 0; font-size: 17px; line-height: 1.25; }
+.cnm-bar__sub { margin: 2px 0 0; font-size: 13px; color: var(--cnm-ink-soft); }
+/* управление окном: без подчёркивания, со знаком действия */
+.cnm-x, .cnm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: 15px/1 var(--cnm-font-ui);
+  color: var(--cnm-ink);
+  cursor: pointer;
+}
+.cnm-x::after, .cnm-back::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+}
+.cnm-x::after {
+  width: 13px;
+  height: 13px;
+  border: 0;
+  background:
+    linear-gradient(45deg, transparent 46%, currentColor 46%, currentColor 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, currentColor 46%, currentColor 54%, transparent 54%);
+}
+.cnm-back { padding: 0 10px 0 4px; margin-left: -12px; color: var(--cnm-ink-soft); }
+.cnm-back::before { transform: rotate(45deg); margin-left: 4px; }
+.cnm-bar .cnm-back + .cnm-bar__t { margin-right: auto; }
+
+/* открытая карточка */
+.cnm-detail__photo { background: var(--cnm-paper); aspect-ratio: 4 / 5; }
+.cnm-detail__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cnm-detail__info { padding: 20px 20px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cnm-detail__title { margin: 0; font-family: var(--cnm-font-display); font-weight: 400; font-size: 44px; line-height: 1.05; }
+.cnm-detail__price { margin: 4px 0 0; display: flex; align-items: baseline; gap: 10px; font-size: 22px; }
+.cnm-detail__price .cnm-ex { font-size: 13px; }
+.cnm-detail__note, .cnm-detail__cat, .cnm-detail__delivery { margin: 0; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-detail__info .cnm-btn { margin: 14px 0 4px; }
+
+/* формы окна */
+.cnm-dialog .cnm-form { display: flex; flex-direction: column; gap: 18px; padding: 16px 20px 36px; margin: 0; width: auto; }
+.cnm-demobar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--cnm-ink-35);
+  font-size: 14px;
+  color: var(--cnm-ink-soft);
+}
+.cnm-demobar p { margin: 0; }
+.cnm-demobar .cnm-pseudo { min-height: 40px; }
+.cnm-demobar--soft { border: 0; padding: 0; }
+/* псевдоссылка: действие на месте (заполнить, раскрыть), пунктир вместо подчёркивания ссылки */
+.cnm-pseudo {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: 15px/1.3 var(--cnm-font-ui);
+  color: var(--cnm-ink);
+  cursor: pointer;
+  text-decoration: underline dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--cnm-ink-60);
+}
+.cnm-pseudo:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 2px; }
+.cnm-note { margin: -4px 0 0; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-sum { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; }
+.cnm-sum__img { aspect-ratio: 4 / 5; background: var(--cnm-paper); overflow: hidden; }
+.cnm-sum__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cnm-sum__title { margin: 0; font-size: 17px; }
+.cnm-sum__label { margin: 4px 0 0; font-size: 13px; color: var(--cnm-ink-soft); }
+.cnm-sum__price { margin: 0; display: flex; gap: 8px; align-items: baseline; font-size: 16px; }
+
+.cnm-field { display: flex; flex-direction: column; min-width: 0; }
+.cnm-label { display: block; margin: 0 0 6px; font-size: 15px; color: var(--cnm-ink); }
+.cnm-opt { margin-left: 6px; font-size: 13px; color: var(--cnm-ink-soft); }
+.cnm-hint { margin: 6px 0 0; font-size: 13px; color: var(--cnm-ink-soft); }
+.cnm-err { margin: 6px 0 0; font-size: 14px; color: var(--cnm-err); }
+.cnm-dialog .cnm-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 11px 14px;
+  font: 17px/1.3 var(--cnm-font-ui);
+  color: var(--cnm-ink);
+  background: var(--cnm-white);
+  border: 1px solid var(--cnm-field-line);
+  border-radius: 2px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cnm-dialog input[type="date"].cnm-input { min-height: 48px; }
+.cnm-dialog .cnm-area { resize: vertical; min-height: 72px; }
+.cnm-dialog .cnm-input::placeholder { font: 16px var(--cnm-font-ui); color: var(--cnm-placeholder); }
+.cnm-dialog .cnm-input:focus { border-color: var(--cnm-ink); box-shadow: 0 0 0 1px var(--cnm-ink); }
+.cnm-dialog .cnm-input[aria-invalid="true"] { border-color: var(--cnm-err); box-shadow: 0 0 0 1px var(--cnm-err); }
+.cnm-extra { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--cnm-line); min-width: 0; }
+.cnm-extra legend { padding: 0 10px 0 0; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-sub { display: flex; flex-direction: column; gap: 14px; padding-left: 14px; border-left: 1px solid var(--cnm-line); }
+.cnm-sub[hidden] { display: none; }
+.cnm-check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.cnm-dialog .cnm-check input, .cnm-dialog .cnm-radio input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--cnm-ink);
+}
+.cnm-consent { align-items: flex-start; }
+.cnm-consent span { padding-top: 1px; }
+.cnm-docs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 0 34px; font-size: 14px; }
+.cnm-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--cnm-ink-60);
+}
+.cnm-more summary::-webkit-details-marker { display: none; }
+.cnm-more[open] summary { text-decoration: none; color: var(--cnm-ink-soft); font-size: 14px; min-height: 32px; }
+.cnm-actions { margin-top: 6px; }
+.cnm-doc__text { margin: 0; padding: 24px 20px 12px; font-size: 17px; line-height: 1.5; }
+.cnm-doc .cnm-actions { padding: 0 20px 24px; }
+
+/* так вы получите заказ */
+.cnm-owner { padding: 22px 20px 36px; display: flex; flex-direction: column; gap: 14px; }
+.cnm-owner__title { margin: 0; font-family: var(--cnm-font-display); font-weight: 400; font-size: 40px; line-height: 1.05; }
+.cnm-owner__lead { margin: 0; font-size: 16px; line-height: 1.45; }
+.cnm-switch, .cnm-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--cnm-line); }
+.cnm-switch button, .cnm-tabs button { font-size: 17px; }
+.cnm-owner__note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--cnm-ink-soft); }
+.cnm-owner__next { margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--cnm-line); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.cnm-owner__next p { margin: 0; font-size: 16px; align-self: flex-start; }
+.cnm-owner__back { min-height: 44px; font-size: 15px; }
+
+.cnm-msg {
+  padding: 16px 14px 18px;
+  font-family: var(--cnm-font-msg);
+  transition: background-color .25s ease;
+}
+.cnm-msg__from { margin: 0 0 8px; font-size: 13px; }
+.cnm-msg__bubble { position: relative; max-width: 94%; padding: 10px 14px 22px; font-size: 15px; line-height: 1.42; }
+.cnm-msg__bubble p { margin: 0 0 2px; overflow-wrap: anywhere; }
+.cnm-msg__title { font-weight: 600; margin-bottom: 6px !important; }
+.cnm-msg__bubble b { font-weight: 600; }
+.cnm-msg__time { position: absolute; right: 12px; bottom: 5px; font-size: 12px; }
+.cnm-msg--vk { background: var(--cnm-white); border: 1px solid var(--cnm-vk-border); border-radius: 12px; }
+.cnm-msg--vk .cnm-msg__from { color: var(--cnm-vk-name); font-weight: 600; }
+.cnm-msg--vk .cnm-msg__bubble { background: var(--cnm-vk-bubble); color: var(--cnm-black); border-radius: 18px 18px 18px 6px; }
+.cnm-msg--vk .cnm-msg__time { color: var(--cnm-vk-time); }
+.cnm-msg--wa { background: var(--cnm-wa-bg); border-radius: 6px; }
+.cnm-msg--wa .cnm-msg__from { color: var(--cnm-wa-head); text-align: center; }
+.cnm-msg--wa .cnm-msg__bubble { background: var(--cnm-white); color: var(--cnm-wa-text); border-radius: 0 8px 8px 8px; box-shadow: 0 1px .5px var(--cnm-wa-shadow); margin-left: 8px; }
+.cnm-msg--wa .cnm-msg__bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 0;
+  border-top: 0 solid transparent;
+  border-right: 8px solid var(--cnm-white);
+  border-bottom: 10px solid transparent;
+}
+.cnm-msg--wa .cnm-msg__time { color: var(--cnm-wa-time); }
+
+/* панель */
+.cnm-panel__body { padding: 14px 20px 36px; display: flex; flex-direction: column; gap: 12px; }
+.cnm-panel .cnm-form { padding: 6px 0 0; }
+.cnm-add__grid { display: flex; flex-direction: column; gap: 18px; }
+.cnm-add__fields { display: flex; flex-direction: column; gap: 18px; }
+.cnm-add__preview { order: -1; }
+.cnm-add__preview .cnm-card { width: 56%; max-width: 240px; margin: 0 auto; }
+.cnm-add__preview .cnm-label { text-align: center; color: var(--cnm-ink-soft); font-size: 13px; }
+.cnm-card--preview .cnm-card__photo { cursor: default; display: flex; align-items: center; justify-content: center; }
+.cnm-card--preview .cnm-order { pointer-events: none; }
+/* в предпросмотре кнопка только показывает вид карточки и не нажимается */
+.cnm-order--inert { color: var(--cnm-ink-soft); border-style: dashed; border-color: var(--cnm-ink-35); cursor: default; }
+.cnm-ph { font-size: 14px; color: var(--cnm-ink-soft); padding: 12px; text-align: center; }
+.cnm-muted { color: var(--cnm-ink-soft); }
+.cnm-photo-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.cnm-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  background: var(--cnm-ink);
+  color: var(--cnm-white);
+  font-size: 16px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cnm-dialog .cnm-upload input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.cnm-upload:focus-within { outline: 2px solid var(--cnm-ink); outline-offset: 2px; }
+.cnm-radios { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.cnm-radio { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.cnm-dialog .cnm-input--price { max-width: 180px; }
+
+.cnm-prices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cnm-prow { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--cnm-line); }
+.cnm-prow__img { aspect-ratio: 4 / 5; background: var(--cnm-paper); overflow: hidden; }
+.cnm-prow__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cnm-prow__main { min-width: 0; }
+.cnm-prow__name { display: block; margin-bottom: 6px; font-size: 16px; }
+.cnm-prow__edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.cnm-dialog .cnm-prow__edit .cnm-input { width: 120px; min-height: 44px; padding: 8px 10px; }
+.cnm-rub { font-size: 16px; }
+.cnm-prow__edit .cnm-order { margin: 0; }
+.cnm-prow__msg { margin: 6px 0 0; font-size: 14px; color: var(--cnm-ink-soft); min-height: 0; }
+.cnm-prow__msg:empty { display: none; }
+.cnm-prow__msg--err { color: var(--cnm-err); }
+
+.cnm-legacy-note { margin: 12px 0 0; font: 16px var(--cnm-font-ui); color: var(--cnm-ink); }
+
+@media (min-width: 700px) {
+  .cnm-dialog {
+    inset: 0;
+    width: min(720px, calc(100% - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: 2px;
+  }
+  .cnm-scroll { max-height: calc(100dvh - 48px); }
+  .cnm-detail { width: min(1000px, calc(100% - 48px)); }
+  .cnm-detail__grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
+  .cnm-detail__photo { position: sticky; top: 56px; }
+  .cnm-detail__info { padding: 36px 36px 40px; }
+  .cnm-detail__title { font-size: 56px; }
+  .cnm-checkout, .cnm-doc { width: min(560px, calc(100% - 48px)); }
+  .cnm-add__grid { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; gap: 28px; }
+  .cnm-add__preview { order: 0; position: sticky; top: 72px; }
+  .cnm-add__preview .cnm-card { width: 100%; }
+  .cnm-owner__title { font-size: 48px; }
+}
+
+/* фото открывается из карточки: анимируется только оно */
+::view-transition-group(cnm-photo) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(cnm-photo), ::view-transition-new(cnm-photo) { animation-duration: 340ms; height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cnm-card__photo img, .cnm-order, .cnm-btn, .cnm-btn::before, .cnm-btn::after, .cnm-cats button::after { transition: none; }
+  .cnm-card--new .cnm-card__photo { animation: none; outline: 2px solid var(--cnm-ink); outline-offset: 4px; }
+}
+
+/* кнопки на видеообложке салона */
+.cnm-hero-actions { position: relative; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px 28px; }
+.cnm-hero-actions .container { margin: 0; }
+/* "Выбрать букет": без подчёркивания ссылки во всех состояниях, фокус с клавиатуры виден как свечение их кнопки */
+.cnm-hero-actions .container a[href="#catalog"],
+.cnm-hero-actions .container a[href="#catalog"]:link,
+.cnm-hero-actions .container a[href="#catalog"]:visited,
+.cnm-hero-actions .container a[href="#catalog"]:hover,
+.cnm-hero-actions .container a[href="#catalog"]:focus,
+.cnm-hero-actions .container a[href="#catalog"]:active { text-decoration: none; }
+.cnm-hero-actions .container a[href="#catalog"]:focus { outline: none; }
+.cnm-hero-actions .container a[href="#catalog"]:focus-visible { outline: 2px solid var(--cnm-white); outline-offset: 6px; }
+.cnm-hero-actions .container a[href="#catalog"]:focus-visible::before { inset: -3px; }
+.cnm-hero-actions .container a[href="#catalog"]:focus-visible::after { inset: -3px; filter: blur(10px); }
+
+/* правки их обложки и шапки: крупный шрифт, зоны нажатия, клавиатура */
+h1.title_home_page { font-weight: 400; }
+/* их фирменная кнопка: тот же вид, но текст не обрезается при крупном шрифте */
+.container a { width: auto; min-width: 200px; height: auto; min-height: 60px; }
+.container a span { position: relative; width: auto; min-width: 200px; min-height: 60px; padding: 10px 22px; }
+@media (max-width: 550px) {
+  .container a { min-width: 150px; min-height: 44px; }
+  .container a span { min-width: 150px; min-height: 44px; padding: 8px 16px; }
+}
+/* обложка растёт, если крупный шрифт не помещается в экран */
+#SDStudio_VIDEO_BACKGROUND { height: auto; min-height: 100vh; padding: 64px 0 28px; }
+/* фоны их секций грузятся, когда секция рядом */
+html.cnm-lazybg .bg_2:not(.cnm-bg-in), html.cnm-lazybg .bg_3:not(.cnm-bg-in),
+html.cnm-lazybg .bg_4:not(.cnm-bg-in), html.cnm-lazybg .bg_5:not(.cnm-bg-in) {
+  background-image: linear-gradient(var(--cnm-shade-30), var(--cnm-shade-26));
+  background-color: var(--cnm-shade-bg);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .title_home_page { font-size: 64px; }
+  .slogan { font-size: 22px; }
+}
+.contacts .social a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.contacts .social img { margin: 0; }
+.header .menu-btn { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.header .menu-btn:focus-visible ~ .menu-icon { outline: 2px solid var(--cnm-white); outline-offset: -6px; }
+@media (max-width: 1169px) {
+  .header .menu { visibility: hidden; transition: max-height .2s ease-out, visibility 0s linear .2s; }
+  .header .menu-btn:checked ~ .menu { visibility: visible; transition: max-height .2s ease-out; }
+}
