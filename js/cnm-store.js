@@ -1,0 +1,171 @@
+/* Цветы на Мира - данные каталога и логика демо-заказа. Без DOM.
+   Сейчас всё живёт в памяти страницы. Для боевой версии здесь меняются load/save и submit. */
+(function (root) {
+  'use strict';
+
+  /* ---------- Каталог ---------- */
+  function Store(data) {
+    this.data = JSON.parse(JSON.stringify(data));
+    this.state = { category: 'all', sort: '' };
+    this.listeners = [];
+    this.seq = 0;
+  }
+  Store.prototype.on = function (fn) { this.listeners.push(fn); };
+  Store.prototype.emit = function (why, payload) {
+    var self = this;
+    this.listeners.forEach(function (fn) { fn(why, payload, self); });
+  };
+  Store.prototype.get = function (id) {
+    for (var i = 0; i < this.data.items.length; i++) if (this.data.items[i].id === id) return this.data.items[i];
+    return null;
+  };
+  Store.prototype.category = function (id) {
+    var c = this.data.categories.filter(function (x) { return x.id === id; })[0];
+    return c ? c.title : '';
+  };
+  Store.prototype.setCategory = function (cat) {
+    this.state.category = cat || 'all';
+    this.emit('view');
+  };
+  Store.prototype.setSort = function (sort) {
+    this.state.sort = this.state.sort === sort ? '' : sort;
+    this.emit('view');
+  };
+  Store.prototype.resetView = function () {
+    this.state.category = 'all';
+    this.state.sort = '';
+  };
+  Store.prototype.parsePrice = function (v) {
+    var n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+    return isFinite(n) ? n : NaN;
+  };
+  Store.prototype.validatePrice = function (v) {
+    var n = this.parsePrice(v);
+    if (!String(v).trim()) return 'Укажите цену';
+    if (!isFinite(n) || n < 100) return 'Цена от 100 ₽';
+    if (n > 1000000) return 'Проверьте цену';
+    return '';
+  };
+  Store.prototype.setPrice = function (id, value) {
+    var it = this.get(id);
+    var err = this.validatePrice(value);
+    if (!it || err) return err || 'Букет не найден';
+    it.price = this.parsePrice(value);
+    this.emit('price', it);
+    return '';
+  };
+  /* item: {title, price, category, src | photo, alt} */
+  Store.prototype.validateItem = function (item) {
+    var e = {};
+    if (!item.src && !item.photo) e.photo = 'Добавьте фото';
+    if (!String(item.title || '').trim()) e.title = 'Напишите название';
+    var pe = this.validatePrice(item.price);
+    if (pe) e.price = pe;
+    if (!item.category) e.category = 'Выберите категорию';
+    return e;
+  };
+  Store.prototype.addItem = function (item) {
+    var e = this.validateItem(item);
+    if (Object.keys(e).length) return { errors: e };
+    this.seq += 1;
+    var it = {
+      id: 'new-' + this.seq,
+      title: String(item.title).trim().slice(0, 60),
+      price: this.parsePrice(item.price),
+      category: item.category,
+      alt: String(item.title).trim(),
+      isNew: true
+    };
+    if (item.src) it.src = item.src; else it.photo = item.photo;
+    /* новый букет встаёт сразу после заглавного, чтобы его было видно */
+    var at = this.data.items.length && this.data.items[0].featured ? 1 : 0;
+    this.data.items.splice(at, 0, it);
+    this.resetView();
+    this.emit('add', it);
+    return { item: it };
+  };
+
+  /* ---------- Демо-заказ ---------- */
+  var Order = {};
+
+  Order.blank = function () {
+    return {
+      itemId: '', date: '', time: '', address: '',
+      name: '', phone: '', otherRecipient: false, recipientName: '', recipientPhone: '',
+      card: '', comment: '', consent: false
+    };
+  };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  Order.isoDate = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  Order.today = function () { return Order.isoDate(new Date()); };
+
+  Order.sample = function () {
+    var t = new Date(); t.setDate(t.getDate() + 1);
+    return {
+      date: Order.isoDate(t), time: 'после 18:00', address: 'Владимир, ул. Примерная, д. 1, кв. 1',
+      name: 'Анна', phone: '+7 900 000-00-00', otherRecipient: true,
+      recipientName: 'Мария', recipientPhone: '+7 900 000-00-11',
+      card: 'С днём рождения!', comment: 'Позвонить получателю за час до доставки'
+    };
+  };
+
+  Order.phoneDigits = function (v) { return String(v || '').replace(/\D/g, ''); };
+  Order.phoneOk = function (v) {
+    var d = Order.phoneDigits(v);
+    return d.length === 11 && (d[0] === '7' || d[0] === '8') || d.length === 10 && d[0] === '9';
+  };
+  Order.maskPhone = function (v) {
+    var d = Order.phoneDigits(v);
+    if (d.length === 10) d = '7' + d;
+    if (d.length !== 11) return '';
+    /* неразрывные пробелы и дефисы: номер не переносится по частям */
+    return '+7 ' + d.substr(1, 3) + ' ***‑**‑' + d.substr(9, 2);
+  };
+
+  Order.validate = function (step, o) {
+    var e = {};
+    if (step === 1) {
+      if (!o.date) e.date = 'Выберите дату';
+      else if (o.date < Order.today()) e.date = 'Дата уже прошла';
+      if (!String(o.address).trim()) e.address = 'Напишите адрес доставки';
+    }
+    if (step === 2) {
+      if (!String(o.name).trim()) e.name = 'Как к вам обращаться';
+      if (!Order.phoneOk(o.phone)) e.phone = 'Номер из 11 цифр, например +7 900 000-00-00';
+      if (o.otherRecipient && o.recipientPhone && !Order.phoneOk(o.recipientPhone)) e.recipientPhone = 'Проверьте номер получателя';
+      if (!o.consent) e.consent = 'Нужно согласие на обработку данных';
+    }
+    return e;
+  };
+
+  var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  Order.humanDate = function (iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] : '';
+  };
+
+  /* Содержание уведомления: одинаковое для всех каналов, пустые поля не выводятся */
+  Order.notification = function (o, item, fmt, note) {
+    var rows = [];
+    function add(label, value) { if (value && String(value).trim()) rows.push({ label: label, value: String(value).trim() }); }
+    add('Букет', item && item.title);
+    add('Стоимость букета', item && fmt(item.price) + ' (' + note + ')');
+    add('Дата', Order.humanDate(o.date));
+    add('Время', o.time);
+    add('Адрес', o.address);
+    add('Заказчик', [o.name, Order.maskPhone(o.phone)].filter(Boolean).join(', '));
+    if (o.otherRecipient) add('Получатель', [o.recipientName, Order.maskPhone(o.recipientPhone)].filter(Boolean).join(', '));
+    add('Открытка', o.card ? '"' + o.card + '"' : '');
+    add('Комментарий', o.comment);
+    return { title: 'Новый заказ с сайта', rows: rows };
+  };
+
+  /* В демо ничего не отправляется: здесь будет запрос к обработчику на хостинге */
+  Order.submit = function (o) {
+    return Promise.resolve({ demo: true, sent: false });
+  };
+
+  root.CNMStore = Store;
+  root.CNMOrder = Order;
+})(typeof self !== 'undefined' ? self : this);
