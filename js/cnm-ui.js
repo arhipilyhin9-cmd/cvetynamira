@@ -21,34 +21,227 @@
   function status(text) { var s = $('[data-cnm-status]', section); if (s) { s.textContent = ''; setTimeout(function () { s.textContent = text; }, 30); } }
   function plural(n, a, b, c) { var m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; }
 
-  /* ---------- сетка ---------- */
-  function renderGrid(focusSel) {
+  /* ---------- лента ---------- */
+  /* карточки, которые листаются (на ПК заглавная стоит отдельно над лентой) */
+  function railCards(track) {
+    return $$('.cnm-card', track).filter(function (c) { return getComputedStyle(c).position !== 'absolute'; });
+  }
+  function cardPos(track, c) { return c.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft; }
+  function railState(track) {
+    var cs = railCards(track), n = cs.length;
+    if (!n) return null;
+    var st = getComputedStyle(track);
+    var pl = parseFloat(st.paddingLeft) || 0, pr = parseFloat(st.paddingRight) || 0;
+    var sl = track.scrollLeft, max = Math.max(0, track.scrollWidth - track.clientWidth);
+    var pos = cs.map(function (c) { return cardPos(track, c); });
+    var first = 0, best = Infinity;
+    pos.forEach(function (x, i) { var d = Math.abs(x - pl - sl); if (d < best) { best = d; first = i; } });
+    var vis = 0, lo = sl + pl - 2, hi = sl + track.clientWidth - pr + 2;
+    cs.forEach(function (c, i) { if (pos[i] >= lo && pos[i] + c.offsetWidth <= hi) vis++; });
+    vis = Math.max(1, vis);
+    if (sl >= max - 2 && max > 0) first = Math.max(0, n - vis);
+    return { cards: cs, n: n, pos: pos, pl: pl, sl: sl, max: max, first: first, vis: vis, last: Math.min(n - 1, first + vis - 1) };
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function updateNav() {
+    var track = $('[data-track]', section), nav = $('[data-rnav]', section);
+    if (!track || !nav) return;
+    var s = railState(track);
+    if (!s || s.max <= 1) { nav.hidden = true; return; }
+    nav.hidden = false;
+    $('[data-rnav-pos]', nav).textContent = s.vis > 1 ? two(s.first + 1) + '-' + two(s.last + 1) : two(s.first + 1);
+    $('[data-rnav-total]', nav).textContent = two(s.n);
+    $('[data-rnav-fill]', nav).style.width = ((s.last + 1) / s.n * 100) + '%';
+    $('[data-rnav-go="-1"]', nav).disabled = s.sl <= 1;
+    $('[data-rnav-go="1"]', nav).disabled = s.sl >= s.max - 1;
+  }
+  function scrollRail(track, x, instant) {
+    track.scrollTo({ left: x, behavior: instant || reduce ? 'auto' : 'smooth' });
+  }
+  /* к букету по номеру в ленте; focus - перевести фокус на его фото */
+  function goCard(track, idx, focus) {
+    var s = railState(track); if (!s) return;
+    idx = Math.max(0, Math.min(s.n - 1, idx));
+    scrollRail(track, s.pos[idx] - s.pl);
+    if (focus) { var b = $('.cnm-card__photo', s.cards[idx]); if (b) b.focus({ preventScroll: true }); }
+  }
+  function goPage(dir) {
+    var track = $('[data-track]', section); if (!track) return;
+    var s = railState(track); if (!s) return;
+    goCard(track, dir > 0 ? s.first + s.vis : s.first - s.vis);
+  }
+  /* когда лента рядом с экраном, фото видимых букетов и следующей страницы грузятся заранее, чтобы при листании не было пустых рамок */
+  function warm(track) {
+    var s = railState(track); if (!s) return;
+    var upto = Math.min(s.n - 1, s.last + s.vis + 1);
+    for (var i = 0; i <= upto; i++) {
+      var im = $('img[loading="lazy"]', s.cards[i]);
+      if (im) im.loading = 'eager';
+    }
+  }
+  /* подписи показываются у букетов, которые видны больше чем наполовину */
+  function markIn(track, c, ratio) { c.classList.toggle('is-in', ratio >= 0.6); }
+  function ratioOf(track, c) {
+    var t = track.getBoundingClientRect(), r = c.getBoundingClientRect();
+    var w = Math.min(r.right, t.right) - Math.max(r.left, t.left);
+    return r.width ? Math.max(0, w) / r.width : 0;
+  }
+
+  /* на ПК заглавная стоит над лентой и не листается: выносим её из ленты, на телефоне она первая в ленте */
+  var wideMQ = window.matchMedia ? matchMedia('(min-width: 1000px)') : null;
+  function placeHero() {
+    var rail = $('[data-rail]', section), track = $('[data-track]', section);
+    if (!rail || !track || !wideMQ) return;
+    var hero = $('.cnm-card--hero', rail);
+    if (!hero) return;
+    if (wideMQ.matches && hero.parentNode === track) rail.insertBefore(hero, track);
+    else if (!wideMQ.matches && hero.parentNode !== track) { track.insertBefore(hero, track.firstChild); track.scrollLeft = 0; }
+  }
+  if (wideMQ) {
+    var onWide = function () { placeHero(); updateNav(); };
+    if (wideMQ.addEventListener) wideMQ.addEventListener('change', onWide); else if (wideMQ.addListener) wideMQ.addListener(onWide);
+  }
+
+  var railIO = null, railRO = null, warmIO = null, navRaf = 0, lastScroll = 0;
+  function bindRail() {
+    if (railIO) { railIO.disconnect(); railIO = null; }
+    if (railRO) { railRO.disconnect(); railRO = null; }
+    if (warmIO) { warmIO.disconnect(); warmIO = null; }
+    var track = $('[data-track]', section);
+    if (!track) return;
+    var near = false;
+    if ('IntersectionObserver' in window) {
+      warmIO = new IntersectionObserver(function (en) {
+        near = en[0].isIntersecting;
+        if (near) warm(track);
+      }, { rootMargin: '400px 0px' });
+      warmIO.observe(track);
+    } else near = true;
+    var cards = $$('.cnm-card:not(.cnm-card--hero)', track);
+    cards.forEach(function (c) { markIn(track, c, ratioOf(track, c)); });
+    track.classList.add('is-live');
+    if ('IntersectionObserver' in window) {
+      railIO = new IntersectionObserver(function (en) {
+        en.forEach(function (x) { markIn(track, x.target, x.intersectionRatio); });
+      }, { root: track, threshold: [0, 0.3, 0.6, 0.9, 1] });
+      cards.forEach(function (c) { railIO.observe(c); });
+    }
+    /* при смене ширины (поворот, окно) на месте остаётся тот же букет, а лента в начале остаётся в начале */
+    var anchor = { start: true, id: null }, lastW = track.clientWidth;
+    var remember = function () {
+      var s = railState(track);
+      if (s) anchor = { start: track.scrollLeft <= 1, id: s.cards[s.first].getAttribute('data-id') };
+    };
+    if ('ResizeObserver' in window) {
+      railRO = new ResizeObserver(function () {
+        if (track.clientWidth !== lastW) {
+          lastW = track.clientWidth;
+          if (anchor.start) track.scrollLeft = 0;
+          else {
+            var s = railState(track), at = -1;
+            if (s) s.cards.forEach(function (c, i) { if (c.getAttribute('data-id') === anchor.id) at = i; });
+            if (at >= 0) track.scrollLeft = s.pos[at] - s.pl;
+          }
+        }
+        updateNav();
+      });
+      railRO.observe(track);
+    }
+    track.addEventListener('scroll', function () {
+      lastScroll = Date.now();
+      if (!navRaf) navRaf = requestAnimationFrame(function () { navRaf = 0; updateNav(); if (track.clientWidth === lastW) remember(); if (near) warm(track); });
+    }, { passive: true });
+
+    /* перетаскивание мышью; после перетаскивания или касания на ходу карточка не открывается */
+    var drag = null, suppress = false;
+    track.addEventListener('pointerdown', function (e) {
+      suppress = e.pointerType !== 'mouse' && Date.now() - lastScroll < 90;
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { x: e.clientX, sl: track.scrollLeft, moved: false, id: e.pointerId, t: Date.now(), vx: 0, lx: e.clientX };
+    });
+    track.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) {
+        drag.moved = true; track.classList.add('is-drag');
+        try { track.setPointerCapture(e.pointerId); } catch (er) {}
+      }
+      if (drag.moved) {
+        var now = Date.now(); drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.t); drag.lx = e.clientX; drag.t = now;
+        track.scrollLeft = drag.sl - dx;
+      }
+    });
+    var endDrag = function (e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var d = drag; drag = null;
+      if (!d.moved) return;
+      suppress = true;
+      var s = railState(track);
+      var idx = s.first;
+      /* лёгкий бросок мышью листает в его сторону */
+      if (d.vx < -0.3 && s.pos[s.first] - s.pl < track.scrollLeft - 4) idx = s.first + 1;
+      if (d.vx > 0.3 && s.pos[s.first] - s.pl > track.scrollLeft + 4) idx = s.first - 1;
+      idx = Math.max(0, Math.min(s.n - 1, idx));
+      var target = Math.min(s.max, Math.max(0, s.pos[idx] - s.pl));
+      scrollRail(track, target);
+      var off = function () { track.classList.remove('is-drag'); };
+      if ('onscrollend' in window && !reduce) {
+        var t = setTimeout(off, 900);
+        track.addEventListener('scrollend', function h() { clearTimeout(t); track.removeEventListener('scrollend', h); off(); });
+      } else setTimeout(off, reduce ? 0 : 450);
+    };
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('click', function (e) {
+      if (suppress) { suppress = false; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    track.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    /* клавиатура, только когда фокус в ленте */
+    track.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var k = e.key;
+      if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'Home' && k !== 'End') return;
+      var s = railState(track); if (!s) return;
+      var card = e.target.closest('.cnm-card');
+      var cur = card ? s.cards.indexOf(card) : -1;
+      if (cur < 0) cur = s.first;
+      var to = k === 'ArrowRight' ? cur + 1 : k === 'ArrowLeft' ? cur - 1 : k === 'Home' ? 0 : s.n - 1;
+      e.preventDefault();
+      goCard(track, to, !!card);
+    });
+    updateNav();
+  }
+
+  /* перерисовка каталога. how: 'start' - лента с начала (фильтр, сортировка), иначе тот же букет на месте */
+  function renderGrid(focusSel, how) {
     var grid = $('[data-cnm-grid]', section);
+    var track = $('[data-track]', section), keepId = null, keepIdx = 0;
+    if (track && how !== 'start') {
+      var s0 = railState(track);
+      if (s0) { keepIdx = s0.first; keepId = s0.cards[s0.first].getAttribute('data-id'); }
+    }
     var g = R.gridHTML(store.data, store.state);
     grid.innerHTML = g.html;
     grid.classList.toggle('cnm-grid--plain', g.plain);
+    track = $('[data-track]', section);
+    if (track && keepId) {
+      var s = railState(track);
+      if (s) {
+        var at = -1;
+        s.cards.forEach(function (c, i) { if (c.getAttribute('data-id') === keepId) at = i; });
+        if (at < 0) at = Math.min(keepIdx, s.n - 1);
+        track.scrollLeft = s.pos[at] - s.pl;
+      }
+    }
+    placeHero();
+    bindRail();
     status('Показано ' + g.count + ' ' + plural(g.count, 'букет', 'букета', 'букетов'));
     if (focusSel) { var f = $(focusSel, grid); if (f) f.focus({ preventScroll: true }); }
-    fitGrid();
   }
-
-  /* крупный системный шрифт: если слово названия не влезает в колонку, сетка в одну колонку */
-  function fitGrid() {
-    var grid = $('[data-cnm-grid]', section);
-    if (!grid) return;
-    grid.classList.toggle('cnm-grid--one', false);
-    var tight = $$('.cnm-card:not(.cnm-card--hero) .cnm-card__title', grid).some(function (t) {
-      t.style.overflowWrap = 'normal';
-      var over = t.scrollWidth > t.clientWidth + 1;
-      t.style.overflowWrap = '';
-      return over;
-    });
-    grid.classList.toggle('cnm-grid--one', tight);
-  }
-  var fitT;
-  window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fitGrid, 120); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGrid);
-  fitGrid();
+  placeHero();
+  bindRail();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateNav);
 
   var pendingShow = null;
   store.on(function (why, it) {
@@ -61,7 +254,7 @@
     if (!it) return;
     var card = $('.cnm-card[data-id="' + it.id + '"]', section);
     if (!card) return;
-    card.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    card.scrollIntoView({ block: 'center', inline: 'start', behavior: reduce ? 'auto' : 'smooth' });
     var b = $('.cnm-card__photo', card); if (b) b.focus({ preventScroll: true });
     status('Букет "' + it.title + '" добавлен в каталог');
     setTimeout(function () { card.classList.remove('cnm-card--new'); it.isNew = false; }, 2600);
@@ -75,10 +268,10 @@
     var id = card && card.getAttribute('data-id');
     if (act === 'cat') {
       store.setCategory(b.getAttribute('data-cat'));
-      renderGrid('[data-act="cat"][data-cat="' + store.state.category + '"]');
+      renderGrid('[data-act="cat"][data-cat="' + store.state.category + '"]', 'start');
     } else if (act === 'sort') {
       store.setSort(b.getAttribute('data-sort'));
-      renderGrid('[data-act="sort"][data-sort="' + b.getAttribute('data-sort') + '"]');
+      renderGrid('[data-act="sort"][data-sort="' + b.getAttribute('data-sort') + '"]', 'start');
     } else if (act === 'open') {
       openDetail(id, b.querySelector('img'));
     } else if (act === 'order') {
@@ -86,6 +279,10 @@
     } else if (act === 'panel') {
       openPanel();
     }
+  });
+  section.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-rnav-go]');
+    if (g && section.contains(g)) goPage(+g.getAttribute('data-rnav-go'));
   });
 
   /* ---------- окна: стек, история, блокировка прокрутки ---------- */
@@ -97,7 +294,13 @@
   function makeDialog(cls, label) {
     var d = el('<dialog class="cnm-dialog ' + cls + '" aria-label="' + esc(label) + '"></dialog>');
     document.body.appendChild(d);
-    d.addEventListener('cancel', function (e) { e.preventDefault(); closeTop(); });
+    d.addEventListener('cancel', function (e) {
+      /* cancel всплывает и от полей (отмена выбора файла, календарь): закрываем только по Esc самого окна */
+      if (e.target !== d) return;
+      e.preventDefault();
+      if (d._esc && d._esc()) return;
+      closeTop();
+    });
     d.addEventListener('click', function (e) {
       if (e.target === d) closeTop(); /* клик по затемнению на ПК */
     });
@@ -125,15 +328,21 @@
     var done = function () {
       if (d.open) d.close();
       if (!stack.length) lock(false);
-      if (!stack.length && pendingShow) { showAdded(); return; }
+      /* после возврата по истории браузер сам восстанавливает прокрутку страницы, новый букет показываем уже после этого */
+      if (!stack.length && pendingShow) { setTimeout(showAdded, 60); return; }
       if (ret && document.contains(ret)) ret.focus({ preventScroll: true });
     };
     if (d._onclose) d._onclose(done); else done();
   }
 
+  /* второй Esc, пока браузер ещё не вернулся по истории, не должен уводить со страницы */
+  var backPending = 0;
   function closeTop() {
-    if (!stack.length) return;
-    if (history.state && history.state.cnm) { history.back(); } else { reallyClose(stack[stack.length - 1]); }
+    if (!stack.length || backPending) return;
+    if (history.state && history.state.cnm) {
+      backPending = setTimeout(function () { backPending = 0; }, 700);
+      history.back();
+    } else { reallyClose(stack[stack.length - 1]); }
   }
 
   function closeAll() {
@@ -144,6 +353,7 @@
   }
 
   window.addEventListener('popstate', function () {
+    clearTimeout(backPending); backPending = 0;
     if (!stack.length) return;
     if (restoring) {
       while (stack.length) reallyClose(stack[stack.length - 1]);
@@ -180,26 +390,63 @@
   var detail = makeDialog('cnm-detail', 'Букет');
   var detailSrcImg = null;
 
+  var GAL_ARROW = '<svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"><path d="M1 6h20M16 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
+  /* фото товара: главное и до двух дополнительных, листаются; дополнительные грузятся только при открытии */
+  function galleryHTML(it) {
+    var more = (it.more || []).slice(0, 2);
+    var n = 1 + more.length, sizes = '(min-width: 900px) 480px, 100vw';
+    var slides = '<div class="cnm-gal__slide">' + R.imgHTML(it, { eager: true, sizes: sizes }) + '</div>' +
+      more.map(function (m, i) {
+        return '<div class="cnm-gal__slide">' + R.imgHTML({ photo: m.photo, pw: m.pw }, { eager: true, sizes: sizes, alt: it.title + ', фото ' + (i + 2) + ' из ' + n }) + '</div>';
+      }).join('');
+    return '<div class="cnm-detail__photo"><div class="cnm-gal" data-gal' + (n > 1 ? ' tabindex="0" role="group" aria-label="Фото букета, ' + n + ' шт., листайте"' : '') + '>' + slides + '</div>' +
+      (n > 1 ? '<p class="cnm-gal__count" aria-hidden="true"><span data-gal-pos>1</span> / ' + n + '</p>' +
+        '<button type="button" class="cnm-gal__btn cnm-gal__btn--prev" data-gal-go="-1" aria-label="Предыдущее фото" disabled>' + GAL_ARROW + '</button>' +
+        '<button type="button" class="cnm-gal__btn" data-gal-go="1" aria-label="Следующее фото">' + GAL_ARROW + '</button>' : '') + '</div>';
+  }
+  function bindGallery(box) {
+    var gal = $('[data-gal]', box), pos = $('[data-gal-pos]', box);
+    if (!gal || !pos) return;
+    var n = gal.children.length;
+    var cur = function () { return Math.max(0, Math.min(n - 1, Math.round(gal.scrollLeft / Math.max(1, gal.clientWidth)))); };
+    var sync = function () {
+      var i = cur(); pos.textContent = String(i + 1);
+      $('[data-gal-go="-1"]', box).disabled = i <= 0;
+      $('[data-gal-go="1"]', box).disabled = i >= n - 1;
+    };
+    var go = function (i) { gal.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * gal.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); };
+    gal.addEventListener('scroll', function () { requestAnimationFrame(sync); }, { passive: true });
+    $$('[data-gal-go]', box).forEach(function (b) { b.onclick = function () { go(cur() + (+b.getAttribute('data-gal-go'))); }; });
+    gal.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(cur() + (e.key === 'ArrowRight' ? 1 : -1)); }
+    });
+    sync();
+  }
+
   function openDetail(id, fromImg) {
     var it = store.get(id);
     if (!it) return;
     detail.innerHTML =
       '<div class="cnm-scroll">' + topbar('Каталог') +
-      '<div class="cnm-detail__grid">' +
-      '<div class="cnm-detail__photo">' + R.imgHTML(it, { eager: true, sizes: '(min-width: 900px) 480px, 100vw' }) + '</div>' +
+      '<div class="cnm-detail__grid">' + galleryHTML(it) +
       '<div class="cnm-detail__info">' +
+      (it.no ? '<p class="cnm-detail__no">№ ' + it.no + '</p>' : '') +
       '<h3 class="cnm-detail__title">' + esc(it.title) + '</h3>' +
       '<p class="cnm-detail__price">' + R.priceHTML(it, store.data) + '</p>' +
-      (it.photoNote ? '<p class="cnm-detail__note">' + esc(it.photoNote) + '</p>' : '') +
+      (it.composition ? '<p class="cnm-detail__comp"><span class="cnm-detail__label">Состав</span> ' + esc(it.composition) + '</p>' : '') +
+      (it.note ? '<p class="cnm-detail__note">' + esc(it.note) + '</p>' : '') +
       '<button class="cnm-btn cnm-btn--wide" type="button" data-detail-order><span>Заказать</span></button>' +
       '<p class="cnm-detail__delivery">' + esc(store.data.delivery) + '</p>' +
       '</div></div></div>';
+    bindGallery(detail);
     $('[data-detail-order]', detail).onclick = function () { swapToCheckout(it.id); };
     var big = $('.cnm-detail__photo img', detail);
     detailSrcImg = fromImg || null;
     detail._onclose = function (done) {
       var back = detailSrcImg && document.contains(detailSrcImg) ? detailSrcImg : null;
-      if (!canVT || !back || !detail.open) { done(); return; }
+      /* перелистнули на другое фото: возвращаемся без перелёта, главное фото сейчас не на экране */
+      var gal = $('[data-gal]', detail);
+      if (!canVT || !back || !detail.open || (gal && gal.scrollLeft > 4)) { done(); return; }
       big.style.viewTransitionName = 'cnm-photo';
       document.startViewTransition(function () {
         big.style.viewTransitionName = '';
@@ -383,7 +630,7 @@
   function renderOwner() {
     var o = lastOrder;
     var it = store.get(o.itemId);
-    var n = Order.notification(o, it, fmt, store.data.priceNote);
+    var n = Order.notification(o, it, fmt);
     checkout.innerHTML = '<div class="cnm-scroll">' + topbar('Пример уведомления') +
       '<div class="cnm-owner">' +
       '<h3 class="cnm-owner__title">Так вы получите заказ</h3>' +
@@ -417,15 +664,17 @@
   /* ---------- панель управления ---------- */
   var panel = makeDialog('cnm-panel', 'Управление каталогом');
   var panelTab = 'add';
-  var draft = { title: '', price: '', category: 'roses', src: '', photo: '', alt: '' };
-  var uploadUrl = '';
+  var BLANK = function () { return { title: '', price: '', category: 'bouquets', src: '', photo: '', alt: '' }; };
+  var draft = BLANK();
+  /* Esc в редакторе фото закрывает только редактор */
+  panel._esc = function () { if (!ed) return false; edClose(false); return true; };
 
   function previewCard() {
     var it = {
       id: 'preview', title: draft.title.trim() || 'Название букета',
       price: store.parsePrice(draft.price) || 0, alt: draft.title || 'Фото букета'
     };
-    if (draft.src) it.src = draft.src; else if (draft.photo) it.photo = draft.photo;
+    if (draft.src) it.src = draft.src; else if (draft.photo) { it.photo = draft.photo; it.pw = draft.pw; }
     var inner = (it.src || it.photo) ? R.imgHTML(it, { sizes: '220px' }) : '<span class="cnm-ph">Здесь будет фото</span>';
     return '<div class="cnm-card cnm-card--preview" aria-hidden="true"><div class="cnm-card__photo">' + inner + '</div>' +
       '<div class="cnm-card__body"><h3 class="cnm-card__title">' + esc(it.title) + '</h3>' +
@@ -443,11 +692,11 @@
       '<div class="cnm-field" data-field="photo"><p class="cnm-label">Фото</p>' +
       '<div class="cnm-photo-btns"><label class="cnm-upload"><input type="file" accept="image/*" data-file> <span>Загрузить фото</span></label>' +
       '<button type="button" class="cnm-link" data-sample-photo>Взять фото для примера</button></div>' +
-      '<p class="cnm-hint">Фото само впишется в формат каталога.</p><p class="cnm-err" id="cnm-e-photo" hidden></p></div>' +
-      field('title', 'Название', '<input class="cnm-input" id="cnm-f-title" name="title" type="text" maxlength="60" value="' + esc(draft.title) + '" placeholder="Например, 25 белых роз" aria-describedby="cnm-e-title">') +
+      '<p class="cnm-hint">Пропорции фото сохранятся, сайт сам подберёт кадр. Его можно подвинуть и изменить масштаб.</p><p class="cnm-err" id="cnm-e-photo" role="alert" hidden></p></div>' +
+      field('title', 'Название', '<input class="cnm-input" id="cnm-f-title" name="title" type="text" maxlength="60" value="' + esc(draft.title) + '" placeholder="Например, Розы и эустома" aria-describedby="cnm-e-title">') +
       field('price', 'Цена, ₽', '<input class="cnm-input cnm-input--price" id="cnm-f-price" name="price" type="text" inputmode="numeric" maxlength="9" value="' + esc(draft.price) + '" placeholder="5 000" aria-describedby="cnm-e-price">') +
       '<div class="cnm-field" data-field="category"><p class="cnm-label" id="cnm-l-cat">Категория</p><div class="cnm-radios" role="radiogroup" aria-labelledby="cnm-l-cat">' + cats + '</div><p class="cnm-err" id="cnm-e-category" hidden></p></div>' +
-      '</div><div class="cnm-add__preview"><p class="cnm-label">Так букет будет выглядеть в каталоге</p><div data-preview>' + previewCard() + '</div></div></div>' +
+      '</div><div class="cnm-add__preview"><p class="cnm-label">Так букет будет выглядеть в каталоге</p><div data-preview>' + previewCard() + '</div><div class="cnm-add__fix" data-draft-fixbox></div></div></div>' +
       '<div class="cnm-actions"><button class="cnm-btn cnm-btn--wide" type="submit"><span>Добавить в каталог</span></button></div>' +
       '</form>';
     var prices = '<ul class="cnm-prices">' + store.data.items.map(prowHTML).join('') + '</ul>' +
@@ -474,7 +723,8 @@
       '<button type="button" class="cnm-pseudo cnm-prow__del" data-del aria-label="Удалить букет ' + t + '">Удалить</button></div>' +
       '<div class="cnm-prow__edit"><input class="cnm-input cnm-input--price" id="cnm-p-' + id + '" type="text" inputmode="numeric" maxlength="9" value="' + it.price + '" data-was="' + it.price + '">' +
       '<span class="cnm-rub">₽</span><button type="button" class="cnm-order" data-save disabled>Сохранить</button></div>' +
-      '<p class="cnm-prow__msg" aria-live="polite"></p></div></li>';
+      '<p class="cnm-prow__msg" aria-live="polite"></p>' +
+      '<button type="button" class="cnm-pseudo cnm-prow__fix" data-fix aria-label="Поправить фото букета ' + t + '">Поправить фото</button></div></li>';
   }
   function panelSay(text) { var s = $('[data-panel-status]', panel); if (s) { s.textContent = ''; setTimeout(function () { s.textContent = text; }, 30); } }
   /* таймеры отмены: у каждого удалённого букета свой, 8 секунд */
@@ -502,7 +752,8 @@
   }
   function expire(id) {
     delete undo[id];
-    store.purgeItem(id);
+    var gone = store.get(id);
+    if (store.purgeItem(id)) forgetPhoto(id, gone && gone.src);
     var row = $('.cnm-prow[data-id="' + id + '"]', panel);
     if (!row) return;
     var hadFocus = row.contains(document.activeElement);
@@ -515,25 +766,418 @@
 
   function refreshPreview() { var p = $('[data-preview]', panel); if (p) p.innerHTML = previewCard(); }
 
-  /* своё фото: обрезка по центру в 4:5 и уменьшение, всё на устройстве */
-  function fitPhoto(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var w = img.naturalWidth, h = img.naturalHeight, tr = 4 / 5, sx = 0, sy = 0, sw = w, sh = h;
-        if (w / h > tr) { sw = Math.round(h * tr); sx = Math.round((w - sw) / 2); }
-        else { sh = Math.round(w / tr); sy = Math.round((h - sh) / 2.4); }
-        var W = Math.min(1200, sw), H = Math.round(W / tr);
-        var c = document.createElement('canvas'); c.width = W; c.height = H;
-        var g = c.getContext('2d'); g.fillStyle = '#EEEFED'; g.fillRect(0, 0, W, H);
-        g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-        URL.revokeObjectURL(url);
-        c.toBlob(function (b) { b ? resolve(URL.createObjectURL(b)) : reject(); }, 'image/jpeg', 0.86);
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(); };
-      img.src = url;
+  /* ---------- фото букета: исходник, кадр, редактор ---------- */
+  /* исходник (уменьшенный до 2560 px) хранится целиком, кадр - это масштаб и точка снимка в центре рамки.
+     Итог каждый раз заново рисуется из исходника, поэтому обрезанное можно вернуть. Всё на устройстве. */
+  var PAPER = '#EEEFED', OUT_W = 1200, RATIO = 1.25, SRC_MAX = 2560;
+  var photoRec = {};      /* id букета -> { source, frame } */
+  var draftRec = null;    /* то же для нового букета */
+  var draftSample = false;
+  var BAD_FORMAT = 'Этот формат не открылся. Сохраните фото как JPG или сделайте скриншот';
+
+  /* сжатие кадра сразу: асинхронный toBlob браузер откладывает до простоя страницы, а он бывает только через секунды */
+  function makeCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function toBlob(c, q) {
+    return new Promise(function (res, rej) {
+      try {
+        var d = c.toDataURL('image/jpeg', q), bin = atob(d.slice(d.indexOf(',') + 1)), a = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+        res(new Blob([a], { type: 'image/jpeg' }));
+      } catch (e) { rej(e); }
     });
+  }
+  function freeCanvas(c) { c.width = 0; c.height = 0; }
+  function loadImg(url) {
+    return new Promise(function (res, rej) {
+      var i = new Image();
+      i.onload = function () { res(i); };
+      i.onerror = function () { rej(new Error('img')); };
+      i.src = url;
+    });
+  }
+  /* фото с телефона: сначала createImageBitmap с поворотом по EXIF, потом Image.decode() (так Safari открывает HEIC) */
+  function decodeFile(file) {
+    var viaBitmap = new Promise(function (res, rej) {
+      if (!window.createImageBitmap) { rej(new Error('no bitmap')); return; }
+      var p;
+      try { p = createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { p = createImageBitmap(file); }
+      p.then(res, function () { createImageBitmap(file).then(res, rej); });
+    });
+    return viaBitmap.then(function (b) { return { im: b, w: b.width, h: b.height, done: function () { if (b.close) b.close(); } }; }, function () {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.src = url;
+      return img.decode().then(function () {
+        return { im: img, w: img.naturalWidth, h: img.naturalHeight, done: function () { URL.revokeObjectURL(url); img.src = ''; } };
+      }, function (e) { URL.revokeObjectURL(url); throw e; });
+    }).then(function (d) {
+      if (!d.w || !d.h) { d.done(); throw new Error('empty'); }
+      var k = Math.min(1, SRC_MAX / Math.max(d.w, d.h));
+      var w = Math.max(1, Math.round(d.w * k)), h = Math.max(1, Math.round(d.h * k));
+      var c = makeCanvas(w, h);
+      var g = c.getContext('2d');
+      g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(d.im, 0, 0, w, h);
+      d.done();
+      return toBlob(c, 0.92).then(function (blob) {
+        freeCanvas(c);
+        return { url: URL.createObjectURL(blob), blob: blob, w: w, h: h, own: true };
+      }, function (e) { freeCanvas(c); throw e; });
+    });
+  }
+  /* фото из каталога: полная фотография (без кадрирования) и принятый кадр каталога ph.crop = [x, y, ширина] в долях снимка */
+  function catalogSource(ph) {
+    var url = ph.photo + '-full.webp';
+    return loadImg(url).then(function (i) {
+      var s = { url: url, w: i.naturalWidth, h: i.naturalHeight, own: false, photo: ph.photo, pw: ph.pw };
+      if (ph.crop) s.frame0 = cropFrame(s, ph.crop);
+      return s;
+    });
+  }
+  function cropFrame(s, c) {
+    var cw = c[2] * s.w, ch = cw * RATIO;
+    var z = (1 / cw) / Math.min(1 / s.w, RATIO / s.h);
+    return clampFrame(s, { z: z, cx: c[0] + c[2] / 2, cy: c[1] + ch / s.h / 2 });
+  }
+  function dropSource(s) { if (s && s.own && s.url) { URL.revokeObjectURL(s.url); s.url = ''; s.blob = null; } }
+
+  /* геометрия кадра в рамке шириной F: масштаб "вписать" = 1, точка снимка (cx, cy) в центре рамки */
+  function fitScale(s, F) { return Math.min(F / s.w, F * RATIO / s.h); }
+  function fillZoom(s) { return Math.max(s.w * RATIO / s.h, s.h / (s.w * RATIO)); }
+  function maxZoom(s) { return Math.max(1, fillZoom(s)) * 4; }
+  function layout(s, fr, F) {
+    var H = F * RATIO, k = fitScale(s, F) * fr.z, dw = s.w * k, dh = s.h * k;
+    var x = F / 2 - fr.cx * dw, y = H / 2 - fr.cy * dh;
+    /* фото нельзя потерять: больше рамки - закрывает её целиком, меньше - остаётся внутри */
+    x = Math.min(Math.max(x, Math.min(0, F - dw)), Math.max(0, F - dw));
+    y = Math.min(Math.max(y, Math.min(0, H - dh)), Math.max(0, H - dh));
+    return { x: x, y: y, k: k, dw: dw, dh: dh, F: F, H: H };
+  }
+  function clampFrame(s, fr) {
+    var z = Math.min(maxZoom(s), Math.max(1, fr.z));
+    var L = layout(s, { z: z, cx: fr.cx, cy: fr.cy }, OUT_W);
+    return { z: z, cx: (L.F / 2 - L.x) / L.dw, cy: (L.H / 2 - L.y) / L.dh };
+  }
+  function frameFrom(s, x, y, k, F) {
+    var z = k / fitScale(s, F);
+    return clampFrame(s, { z: z, cx: (F / 2 - x) / (s.w * k), cy: (F * RATIO / 2 - y) / (s.h * k) });
+  }
+  function baseFrame() { return { z: 1, cx: 0.5, cy: 0.5 }; }
+  /* автокадр, как было до редактора: рамка заполнена, по горизонтали центр, по вертикали чуть выше центра (головы букетов) */
+  function autoFrame(s) {
+    if (s.frame0) return s.frame0;
+    var z = fillZoom(s), cy = 0.5;
+    if (s.h * 0.8 > s.w) { var sh = s.w / 0.8; cy = ((s.h - sh) / 2.4 + sh / 2) / s.h; }
+    return clampFrame(s, { z: z, cx: 0.5, cy: cy });
+  }
+  function sameFrame(a, b) { return Math.abs(a.z - b.z) < 0.005 && Math.abs(a.cx - b.cx) < 0.002 && Math.abs(a.cy - b.cy) < 0.002; }
+  /* итог 4:5 до 1200x1500, маленький снимок не растягивается: рамка тогда меньше */
+  /* исходник для рисования: ImageBitmap декодируется целиком заранее, без задержек при сжатии */
+  function sourceImage(s) {
+    if (!window.createImageBitmap) return loadImg(s.url);
+    var blob = s.blob ? Promise.resolve(s.blob) : fetch(s.url).then(function (r) { return r.blob(); });
+    return blob.then(function (bl) { return createImageBitmap(bl); }).catch(function () { return loadImg(s.url); });
+  }
+  function renderFrame(s, fr) {
+    return sourceImage(s).then(function (img) {
+      var L = layout(s, fr, OUT_W);
+      var W = Math.min(OUT_W, Math.round(OUT_W / Math.max(L.k, 1e-6)));
+      W = Math.max(2, W - W % 2);
+      var f = W / OUT_W, c = makeCanvas(W, Math.round(W * RATIO));
+      var g = c.getContext('2d');
+      g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, L.x * f, L.y * f, L.dw * f, L.dh * f);
+      if (img.close) img.close(); else img.src = '';
+      return toBlob(c, 0.88).then(function (b) { freeCanvas(c); return URL.createObjectURL(b); });
+    });
+  }
+
+  var ICON_MINUS = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 9h12" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+  var ICON_PLUS = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 9h12M9 3v12" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>';
+  var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  var ed = null;
+  /* opts: { mode: 'add' | 'fix', id, source, frame, base, ret } */
+  function openEditor(opts) {
+    if (ed) edClose(false);
+    var main = $('.cnm-scroll', panel);
+    ed = {
+      mode: opts.mode, id: opts.id, src: opts.source, frame: clampFrame(opts.source, opts.frame || autoFrame(opts.source)),
+      base: opts.base || opts.source, fresh: opts.fresh ? [opts.source] : [], ret: opts.ret,
+      main: main, top: main ? main.scrollTop : 0, busy: false
+    };
+    var box = el('<div class="cnm-scroll cnm-ed">' + topbar('Расположить фото', '', true) +
+      '<div class="cnm-panel__body cnm-ed__body">' +
+      '<div class="cnm-ed__stage"><div class="cnm-ed__frame" tabindex="0" role="group" aria-roledescription="рамка" aria-label="Фото в рамке каталога. Стрелки двигают фото, плюс и минус меняют размер" data-ed-frame>' +
+      '<img class="cnm-ed__img" alt="" draggable="false" data-ed-img></div></div>' +
+      '<div class="cnm-ed__side">' +
+      '<p class="cnm-ed__hint">' + (fine ? 'Двигайте фото мышью. Колесо мыши меняет размер.' : 'Двигайте фото пальцем. Двумя пальцами можно увеличить.') + '</p>' +
+      '<div class="cnm-ed__zoom"><button type="button" class="cnm-ed__z" data-z="-1" aria-label="Уменьшить">' + ICON_MINUS + '</button>' +
+      '<input type="range" class="cnm-ed__range" min="1" step="0.01" aria-label="Размер фото" data-ed-range>' +
+      '<button type="button" class="cnm-ed__z" data-z="1" aria-label="Увеличить">' + ICON_PLUS + '</button></div>' +
+      '<div class="cnm-ed__fits">' +
+      '<button type="button" class="cnm-order" data-fit="contain" aria-pressed="false">Вписать целиком</button>' +
+      '<button type="button" class="cnm-order" data-fit="cover" aria-pressed="false">Заполнить рамку</button>' +
+      '</div><p class="cnm-ed__more"><button type="button" class="cnm-pseudo" data-fit="reset">Сбросить</button>' +
+      '<label class="cnm-pseudo cnm-ed__file"><input type="file" accept="image/*" data-ed-file>Другое фото</label></p>' +
+      '<p class="cnm-err" data-ed-err role="alert" hidden></p>' +
+      '<div class="cnm-ed__actions"><button type="button" class="cnm-btn" data-ed-done><span>Готово</span></button>' +
+      '<button type="button" class="cnm-order" data-ed-cancel>Отмена</button></div>' +
+      '</div></div></div>');
+    if (main) main.hidden = true;
+    panel.appendChild(box);
+    ed.box = box;
+    ed.frameEl = $('[data-ed-frame]', box);
+    ed.img = $('[data-ed-img]', box);
+    ed.range = $('[data-ed-range]', box);
+    bindEditor();
+    edSource(ed.src, ed.frame);
+    $('.cnm-bar__title', box).setAttribute('tabindex', '-1');
+    ed.frameEl.focus({ preventScroll: true });
+    panelSay('Расположите фото в рамке');
+  }
+  function edSource(s, fr) {
+    ed.src = s;
+    ed.frame = clampFrame(s, fr || baseFrame());
+    ed.img.src = s.url;
+    ed.img.style.width = s.w + 'px';
+    ed.img.style.height = s.h + 'px';
+    ed.range.max = String(Math.round(maxZoom(s) * 100) / 100);
+    edApply();
+  }
+  function edApply() {
+    if (!ed) return;
+    var F = ed.frameEl.clientWidth;
+    if (!F) return;
+    var L = layout(ed.src, ed.frame, F);
+    ed.img.style.transform = 'translate(' + L.x.toFixed(2) + 'px,' + L.y.toFixed(2) + 'px) scale(' + L.k.toFixed(5) + ')';
+    ed.range.value = String(ed.frame.z);
+    var zf = fillZoom(ed.src);
+    $('[data-fit="contain"]', ed.box).setAttribute('aria-pressed', String(sameFrame(ed.frame, baseFrame())));
+    $('[data-fit="cover"]', ed.box).setAttribute('aria-pressed', String(sameFrame(ed.frame, clampFrame(ed.src, { z: zf, cx: 0.5, cy: 0.5 })) && zf > 1.005));
+    $('[data-z="-1"]', ed.box).disabled = ed.frame.z <= 1.001;
+    $('[data-z="1"]', ed.box).disabled = ed.frame.z >= maxZoom(ed.src) - 0.001;
+  }
+  /* масштаб вокруг точки (px, py) рамки */
+  function edZoomAt(z, px, py) {
+    var F = ed.frameEl.clientWidth, L = layout(ed.src, ed.frame, F);
+    z = Math.min(maxZoom(ed.src), Math.max(1, z));
+    var k = fitScale(ed.src, F) * z;
+    var ix = (px - L.x) / L.k, iy = (py - L.y) / L.k;
+    ed.frame = frameFrom(ed.src, px - ix * k, py - iy * k, k, F);
+    edApply();
+  }
+  function edMove(dx, dy) {
+    var F = ed.frameEl.clientWidth, L = layout(ed.src, ed.frame, F);
+    ed.frame = frameFrom(ed.src, L.x + dx, L.y + dy, L.k, F);
+    edApply();
+  }
+  function bindEditor() {
+    var fr = ed.frameEl, pts = {}, g = null;
+    function local(e) { var r = fr.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function snap() {
+      var ids = Object.keys(pts), F = fr.clientWidth, L = layout(ed.src, ed.frame, F);
+      g = { n: ids.length, L: L, F: F };
+      if (ids.length === 1) g.p = pts[ids[0]];
+      if (ids.length >= 2) {
+        var a = pts[ids[0]], b = pts[ids[1]];
+        g.m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        g.d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+      }
+    }
+    fr.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { fr.setPointerCapture(e.pointerId); } catch (er) {}
+      pts[e.pointerId] = local(e);
+      fr.classList.add('is-grab');
+      snap();
+      e.preventDefault();
+    });
+    fr.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || !g) return;
+      pts[e.pointerId] = local(e);
+      var ids = Object.keys(pts), s = ed.src, F = g.F;
+      if (ids.length === 1) {
+        var p = pts[ids[0]];
+        ed.frame = frameFrom(s, g.L.x + p.x - g.p.x, g.L.y + p.y - g.p.y, g.L.k, F);
+      } else {
+        var a = pts[ids[0]], b = pts[ids[1]];
+        var m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+        var base = fitScale(s, F);
+        var k = Math.min(base * maxZoom(s), Math.max(base, g.L.k * d / g.d));
+        /* точка снимка под пальцами остаётся под пальцами */
+        var ix = (g.m.x - g.L.x) / g.L.k, iy = (g.m.y - g.L.y) / g.L.k;
+        ed.frame = frameFrom(s, m.x - ix * k, m.y - iy * k, k, F);
+      }
+      edApply();
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      if (Object.keys(pts).length) snap(); else { g = null; fr.classList.remove('is-grab'); }
+    }
+    fr.addEventListener('pointerup', up);
+    fr.addEventListener('pointercancel', up);
+    fr.addEventListener('lostpointercapture', up);
+    fr.addEventListener('wheel', function (e) {
+      if (e.ctrlKey && !fine) return;
+      e.preventDefault();
+      var p = local(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      edZoomAt(ed.frame.z * Math.exp(-dy * 0.0018), p.x, p.y);
+    }, { passive: false });
+    fr.addEventListener('keydown', function (e) {
+      var step = e.shiftKey ? 40 : 10, F = fr.clientWidth, H = F * RATIO, k = e.key;
+      if (k === 'ArrowLeft') edMove(step, 0);
+      else if (k === 'ArrowRight') edMove(-step, 0);
+      else if (k === 'ArrowUp') edMove(0, step);
+      else if (k === 'ArrowDown') edMove(0, -step);
+      else if (k === '+' || k === '=') edZoomAt(ed.frame.z * 1.15, F / 2, H / 2);
+      else if (k === '-' || k === '_') edZoomAt(ed.frame.z / 1.15, F / 2, H / 2);
+      else return;
+      e.preventDefault();
+    });
+    ed.range.addEventListener('input', function () {
+      var F = fr.clientWidth; edZoomAt(parseFloat(ed.range.value), F / 2, F * RATIO / 2);
+    });
+    $$('[data-z]', ed.box).forEach(function (b) {
+      b.onclick = function () {
+        var F = fr.clientWidth, d = +b.getAttribute('data-z');
+        edZoomAt(d > 0 ? ed.frame.z * 1.2 : ed.frame.z / 1.2, F / 2, F * RATIO / 2);
+      };
+    });
+    $$('[data-fit]', ed.box).forEach(function (b) {
+      b.onclick = function () {
+        var f = b.getAttribute('data-fit');
+        if (f === 'contain') ed.frame = baseFrame();
+        else if (f === 'cover') ed.frame = clampFrame(ed.src, { z: fillZoom(ed.src), cx: 0.5, cy: 0.5 });
+        else {
+          if (ed.base !== ed.src) { edSource(ed.base, autoFrame(ed.base)); panelSay('Вернули исходное фото'); return; }
+          ed.frame = autoFrame(ed.src);
+        }
+        edApply();
+      };
+    });
+    $('[data-ed-file]', ed.box).onchange = function (e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      var err = $('[data-ed-err]', ed.box); err.hidden = true;
+      decodeFile(file).then(function (s) {
+        if (!ed) { dropSource(s); return; }
+        ed.fresh.push(s); edSource(s, autoFrame(s));
+        ed.frameEl.focus({ preventScroll: true });
+      }, function () { err.textContent = BAD_FORMAT; err.hidden = false; });
+    };
+    $('[data-ed-done]', ed.box).onclick = edDone;
+    $('[data-ed-cancel]', ed.box).onclick = function () { edClose(false); };
+    $('[data-back]', ed.box).onclick = function () { edClose(false); };
+    if ('ResizeObserver' in window) { ed.ro = new ResizeObserver(function () { edApply(); }); ed.ro.observe(fr); }
+    else window.addEventListener('resize', edApply);
+    if (ed.img.decode) ed.img.decode().then(edApply, edApply);
+  }
+  /* закрыть редактор; keep - источник, который остаётся в работе */
+  function edClose(keep) {
+    if (!ed) return;
+    var e = ed; ed = null;
+    if (e.ro) e.ro.disconnect(); else window.removeEventListener('resize', edApply);
+    e.fresh.forEach(function (s) { if (s !== keep) dropSource(s); });
+    e.img.src = '';
+    if (e.box.parentNode) e.box.parentNode.removeChild(e.box);
+    if (e.main && document.contains(e.main)) {
+      e.main.hidden = false;
+      e.main.scrollTop = e.top;
+      if (e.ret && document.contains(e.ret)) e.ret.focus({ preventScroll: true });
+    }
+  }
+  function edDone() {
+    if (!ed || ed.busy) return;
+    ed.busy = true;
+    var e = ed, s = e.src, fr = clampFrame(s, e.frame);
+    var work = keepAsIs(s, fr) ? Promise.resolve(null) : renderFrame(s, fr);
+    $('[data-ed-done]', e.box).setAttribute('aria-busy', 'true');
+    work.then(function (url) {
+      if (ed !== e) { if (url) URL.revokeObjectURL(url); return; }
+      if (e.mode === 'add') commitDraft(s, fr, url);
+      else commitItem(e.id, s, fr, url);
+      edClose(s);
+      if (e.mode === 'add') { refreshPreview(); syncDraftFix(); panelSay('Фото в рамке, так букет будет выглядеть в каталоге'); }
+      else { var row = swapRow(e.id); if (row) { var f = $('[data-fix]', row); if (f) f.focus({ preventScroll: true }); } panelSay('Фото букета обновлено'); }
+    }, function () {
+      e.busy = false;
+      $('[data-ed-done]', e.box).removeAttribute('aria-busy');
+      var err = $('[data-ed-err]', e.box); err.textContent = 'Не получилось сохранить кадр, попробуйте ещё раз'; err.hidden = false;
+    });
+  }
+  /* фото каталога в принятом кадре уже подготовлено в нескольких размерах, его не перерисовываем */
+  function keepAsIs(s, fr) { return !s.own && !!s.frame0 && sameFrame(fr, s.frame0); }
+  /* новое фото сразу обрезается автоматически и видно в предпросмотре, редактор - только по кнопке */
+  function autoDraft(s) {
+    var fr = autoFrame(s);
+    return (keepAsIs(s, fr) ? Promise.resolve(null) : renderFrame(s, fr)).then(function (url) {
+      if (!panel.open) { if (url) URL.revokeObjectURL(url); if (s.own) dropSource(s); return; }
+      commitDraft(s, fr, url);
+      refreshPreview(); syncDraftFix();
+      panelSay('Фото подрезано под рамку каталога. Кадр можно поправить');
+    });
+  }
+  /* под предпросмотром нового букета с фото - "Поправить кадр" */
+  function syncDraftFix() {
+    var box = $('[data-draft-fixbox]', panel); if (!box) return;
+    var b = $('[data-draft-fix]', box);
+    if (!draftRec) { if (b) b.parentNode.removeChild(b); return; }
+    if (!b) { b = el('<button type="button" class="cnm-pseudo" data-draft-fix>Поправить кадр</button>'); box.appendChild(b); }
+    b.onclick = function () { openEditor({ mode: 'add', source: draftRec.source, frame: draftRec.frame, ret: b }); };
+  }
+  function commitDraft(s, fr, url) {
+    if (draft.src) URL.revokeObjectURL(draft.src);
+    if (draftRec && draftRec.source !== s) dropSource(draftRec.source);
+    draftRec = { source: s, frame: fr };
+    draft.src = url || '';
+    draft.photo = url ? '' : s.photo;
+    draft.pw = url ? 0 : s.pw;
+    draft.crop = url ? null : (store.data.panelSample.photo === s.photo ? store.data.panelSample.crop : null);
+    if (draftSample && !s.own) {
+      /* пример - реальный товар салона: название, цена, состав и ссылка ВК из её подборки */
+      var sm = store.data.panelSample;
+      if (!draft.title) draft.title = sm.title;
+      if (!draft.price) draft.price = String(sm.price);
+      draft.category = sm.category;
+      draft.vk = { vkId: sm.vkId, vkUrl: sm.vkUrl, composition: sm.composition };
+      var f = $('.cnm-add', panel);
+      if (f) {
+        f.elements.title.value = draft.title;
+        f.elements.price.value = draft.price ? R.fmtPrice(draft.price, '').trim() : '';
+        $$('[name="category"]', f).forEach(function (r) { r.checked = r.value === draft.category; });
+      }
+    }
+    var p = $('#cnm-e-photo', panel); if (p) p.hidden = true;
+  }
+  function commitItem(id, s, fr, url) {
+    var it = store.get(id); if (!it) { if (url) URL.revokeObjectURL(url); return; }
+    var old = photoRec[id], oldSrc = it.src;
+    photoRec[id] = { source: s, frame: fr };
+    if (old && old.source !== s) dropSource(old.source);
+    store.setPhoto(id, url ? { src: url } : { photo: s.photo });
+    /* старый кадр освобождаем, когда каталог уже перерисован */
+    if (oldSrc && oldSrc !== url) setTimeout(function () { URL.revokeObjectURL(oldSrc); }, 0);
+  }
+  /* "Поправить фото" в "Моих букетах": последнее положение или фото каталога */
+  function fixPhoto(id, btn) {
+    var it = store.get(id); if (!it) return;
+    var rec = photoRec[id];
+    var base = it.photo ? catalogSource(it) : Promise.resolve(rec ? rec.source : null);
+    base.then(function (b) {
+      var s = rec ? rec.source : b;
+      if (!s) return;
+      openEditor({ mode: 'fix', id: id, source: s, frame: rec ? rec.frame : autoFrame(s), base: b || s, ret: btn });
+    }, function () { panelSay('Не получилось открыть фото'); });
+  }
+  /* уже ненужный исходник удалённого букета */
+  function forgetPhoto(id, src) {
+    var rec = photoRec[id];
+    if (rec) { dropSource(rec.source); delete photoRec[id]; }
+    if (src && /^blob:/.test(src)) URL.revokeObjectURL(src);
   }
 
   function bindPanel() {
@@ -556,30 +1200,32 @@
       form.addEventListener('change', function (e) {
         if (e.target.name === 'category') { draft.category = e.target.value; refreshPreview(); }
       });
-      $('[data-file]', panel).onchange = function (e) {
+      var fileInput = $('[data-file]', panel);
+      fileInput.onchange = function (e) {
         var f = e.target.files && e.target.files[0];
+        /* сброс, чтобы тот же файл можно было выбрать ещё раз */
+        e.target.value = '';
         if (!f) return;
-        fitPhoto(f).then(function (u) {
-          if (uploadUrl) URL.revokeObjectURL(uploadUrl);
-          uploadUrl = u; draft.src = u; draft.photo = '';
-          $('#cnm-e-photo', panel).hidden = true; refreshPreview();
-        }, function () {
-          var p = $('#cnm-e-photo', panel); p.textContent = 'Не получилось открыть это фото, попробуйте другое'; p.hidden = false;
-        });
+        var p = $('#cnm-e-photo', panel); p.hidden = true;
+        decodeFile(f).then(function (src) {
+          if (!panel.open) { dropSource(src); return; }
+          draftSample = false; draft.vk = null;
+          return autoDraft(src).catch(function () { dropSource(src); throw 0; });
+        }).catch(function () { p.textContent = BAD_FORMAT; p.hidden = false; });
       };
       $('[data-sample-photo]', panel).onclick = function () {
-        var s = store.data.panelSample;
-        draft.photo = s.photo; draft.src = '';
-        if (!draft.title) draft.title = s.title;
-        if (!draft.price) draft.price = String(s.price);
-        draft.category = s.category;
-        renderPanel();
-        status('Подставлено фото для примера');
-        $('[data-sample-photo]', panel).focus({ preventScroll: true });
+        catalogSource(store.data.panelSample).then(function (src) {
+          draftSample = true;
+          return autoDraft(src);
+        }).catch(function () { var p = $('#cnm-e-photo', panel); p.textContent = 'Не получилось открыть фото для примера'; p.hidden = false; });
       };
+      syncDraftFix();
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var res = store.addItem({ title: draft.title, price: draft.price, category: draft.category, src: draft.src, photo: draft.photo });
+        var add = { title: draft.title, price: draft.price, category: draft.category, src: draft.src, photo: draft.photo, pw: draft.pw, crop: draft.crop };
+        /* связь с товаром ВК остаётся, только если название не меняли */
+        if (draft.vk && draft.title.trim() === store.data.panelSample.title) Object.keys(draft.vk).forEach(function (k) { add[k] = draft.vk[k]; });
+        var res = store.addItem(add);
         if (res.errors) {
           var first = null;
           ['photo', 'title', 'price', 'category'].forEach(function (k) {
@@ -590,8 +1236,9 @@
           if (first) { first.focus(); first.scrollIntoView({ block: 'center' }); }
           return;
         }
-        draft = { title: '', price: '', category: 'roses', src: '', photo: '', alt: '' };
-        uploadUrl = '';
+        if (draftRec) photoRec[res.item.id] = draftRec;
+        draftRec = null; draftSample = false;
+        draft = BLANK();
         closeAll();
       });
     }
@@ -613,6 +1260,7 @@
         var id = row.getAttribute('data-id');
         if (e.target.closest('[data-del]')) { deleteItem(id); return; }
         if (e.target.closest('[data-restore]')) { restoreItem(id); return; }
+        if (e.target.closest('[data-fix]')) { fixPhoto(id, e.target.closest('[data-fix]')); return; }
         if (!e.target.closest('[data-save]')) return;
         var input = $('input', row), btn = $('[data-save]', row), msg = $('.cnm-prow__msg', row);
         var err = store.setPrice(id, input.value);
@@ -628,6 +1276,7 @@
   }
 
   function openPanel() {
+    if (ed) edClose(false);
     panelTab = 'add';
     renderPanel();
     openDialog(panel);
@@ -658,6 +1307,26 @@
     }, { rootMargin: '600px 0px' });
     bgs.forEach(function (b) { bio.observe(b); });
   } else bgs.forEach(function (b) { b.classList.add('cnm-bg-in'); });
+
+  /* подложка шапки салона: включается, когда обложка ушла из-под шапки (см. html.cnm-hdr-solid в стилях) */
+  var cover = document.getElementById('SDStudio_VIDEO_BACKGROUND'), hdr = document.querySelector('header.header');
+  if (cover && hdr) {
+    var solid = function (on) { document.documentElement.classList.toggle('cnm-hdr-solid', on); };
+    if ('IntersectionObserver' in window) {
+      var hio;
+      var watchHdr = function () {
+        if (hio) hio.disconnect();
+        var h = Math.ceil(hdr.getBoundingClientRect().height) || 60;
+        hio = new IntersectionObserver(function (en) { solid(!en[en.length - 1].isIntersecting); }, { rootMargin: '-' + h + 'px 0px 0px 0px' });
+        hio.observe(cover);
+      };
+      watchHdr();
+      window.addEventListener('resize', function () { clearTimeout(watchHdr.t); watchHdr.t = setTimeout(watchHdr, 200); });
+    } else {
+      var check = function () { solid(cover.getBoundingClientRect().bottom <= hdr.offsetHeight); };
+      window.addEventListener('scroll', check, { passive: true }); check();
+    }
+  }
 
   /* видео обложки грузится, только когда обложка на экране */
   var video = document.querySelector('#SDStudio_VIDEO_BACKGROUND video[data-src]');

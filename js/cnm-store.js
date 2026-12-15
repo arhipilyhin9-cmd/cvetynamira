@@ -54,6 +54,15 @@
     this.emit('price', it);
     return '';
   };
+  /* фото букета: свой кадр (src) или подготовленное фото каталога (photo). Заглавная композиция только у фото каталога */
+  Store.prototype.setPhoto = function (id, p) {
+    var it = this.get(id);
+    if (!it) return null;
+    if (p.src) it.src = p.src;
+    else if (p.photo) { delete it.src; it.photo = p.photo; }
+    this.emit('photo', it);
+    return it;
+  };
   /* удаление с возвратом: букет помечается и сразу пропадает из каталога, место в списке сохраняется,
      поэтому несколько удалений подряд отменяются независимо; purge убирает его окончательно */
   Store.prototype.live = function () {
@@ -61,7 +70,7 @@
   };
   Store.prototype.fixCategory = function () {
     var cat = this.state.category;
-    if (cat !== 'all' && !this.live().some(function (it) { return it.category === cat; })) this.state.category = 'all';
+    if (cat !== 'all' && !this.live().some(function (it) { return (it.cats || [it.category]).indexOf(cat) > -1; })) this.state.category = 'all';
   };
   Store.prototype.removeItem = function (id) {
     var it = this.get(id);
@@ -83,7 +92,14 @@
     while (i--) if (this.data.items[i].id === id && this.data.items[i].removed) { this.data.items.splice(i, 1); return true; }
     return false;
   };
-  /* item: {title, price, category, src | photo, alt} */
+  /* постоянный номер нового букета: следующий после самого большого, номера не переиспользуются */
+  Store.prototype.nextNo = function () {
+    var m = this.maxNo || 0;
+    this.data.items.forEach(function (it) { if (it.no > m) m = it.no; });
+    this.maxNo = m + 1;
+    return this.maxNo;
+  };
+  /* item: {title, price, category, src | photo, pw, crop, alt, vkId, vkUrl, composition} */
   Store.prototype.validateItem = function (item) {
     var e = {};
     if (!item.src && !item.photo) e.photo = 'Добавьте фото';
@@ -99,13 +115,16 @@
     this.seq += 1;
     var it = {
       id: 'new-' + this.seq,
+      no: this.nextNo(),
       title: String(item.title).trim().slice(0, 60),
       price: this.parsePrice(item.price),
-      category: item.category,
+      cats: [item.category],
       alt: String(item.title).trim(),
       isNew: true
     };
-    if (item.src) it.src = item.src; else it.photo = item.photo;
+    if (item.src) it.src = item.src;
+    if (item.photo) { it.photo = item.photo; it.pw = item.pw; if (item.crop) it.crop = item.crop; }
+    ['vkId', 'vkUrl', 'composition'].forEach(function (k) { if (item[k]) it[k] = item[k]; });
     /* новый букет встаёт сразу после заглавного, чтобы его было видно */
     var at = this.data.items.length && this.data.items[0].featured ? 1 : 0;
     this.data.items.splice(at, 0, it);
@@ -174,12 +193,19 @@
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] : '';
   };
 
+  /* короткая ссылка на товар ВК: vk.com/product-<сообщество>_<товар>, открывает ту же карточку товара */
+  Order.vkShort = function (item) {
+    var m = item && /-(\d+)-(\d+)\/?(?:[?#].*)?$/.exec(item.vkUrl || '');
+    return m ? 'vk.com/product-' + m[1] + '_' + m[2] : '';
+  };
+
   /* Содержание уведомления: одинаковое для всех каналов, пустые поля не выводятся */
-  Order.notification = function (o, item, fmt, note) {
+  Order.notification = function (o, item, fmt) {
     var rows = [];
     function add(label, value) { if (value && String(value).trim()) rows.push({ label: label, value: String(value).trim() }); }
-    add('Букет', item && item.title);
-    add('Стоимость букета', item && fmt(item.price) + ' (' + note + ')');
+    /* "Товар", а не "Букет": в каталоге есть и композиции. Внутренний id в текст не идёт, только номер */
+    add('Товар', item && [item.title, item.no ? '№ ' + item.no : ''].filter(Boolean).join(', '));
+    add('Стоимость', item && fmt(item.price));
     add('Дата', Order.humanDate(o.date));
     add('Время', o.time);
     add('Адрес', o.address);
@@ -187,6 +213,8 @@
     if (o.otherRecipient) add('Получатель', [o.recipientName, Order.maskPhone(o.recipientPhone)].filter(Boolean).join(', '));
     add('Открытка', o.card ? '"' + o.card + '"' : '');
     add('Комментарий', o.comment);
+    /* ссылка на товар в конце: сначала читаются цена, дата и адрес */
+    add('Товар в ВК', Order.vkShort(item));
     return { title: 'Новый заказ с сайта', rows: rows };
   };
 

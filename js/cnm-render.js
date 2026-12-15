@@ -18,53 +18,63 @@
     return s + NBSP + (currency || '₽');
   }
 
-  /* Картинка товара: подготовленные фото каталога (srcset) или своё фото из панели (src). */
+  /* Картинка товара: подготовленные фото каталога (srcset по реальным размерам файла) или своё фото из панели (src).
+     ph: { photo: путь без размера, pw: ширина самого большого файла } */
+  var WIDTHS = [240, 480, 800];
+  function srcsetOf(ph, widths) {
+    var p = esc(ph.photo), max = ph.pw || 1080;
+    var ws = (widths || WIDTHS).filter(function (w) { return w < max - 40; }).concat([max]);
+    return {
+      src: p + '-' + (ws.indexOf(800) > -1 ? 800 : max) + '.webp',
+      set: ws.map(function (w) { return p + '-' + w + '.webp ' + w + 'w'; }).join(', ')
+    };
+  }
   function imgHTML(item, o) {
     o = o || {};
-    var attrs = ' alt="' + esc(item.alt || item.title) + '" width="800" height="1000" decoding="async"';
-    attrs += o.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
+    var attrs = ' alt="' + esc(o.alt != null ? o.alt : (item.alt || item.title)) + '" width="800" height="1000" decoding="async" draggable="false"';
+    attrs += o.eager ? ' loading="eager"' + (o.high ? ' fetchpriority="high"' : '') : ' loading="lazy"';
     if (item.src) return '<img src="' + esc(item.src) + '"' + attrs + '>';
-    var p = esc(item.photo);
-    return '<img src="' + p + '-800.webp" srcset="' + p + '-480.webp 480w, ' + p + '-800.webp 800w, ' + p +
-      '-1200.webp 1200w" sizes="' + (o.sizes || '(min-width: 1100px) 300px, (min-width: 700px) 30vw, 48vw') + '"' + attrs + '>';
+    var ss = srcsetOf(item);
+    return '<img src="' + ss.src + '" srcset="' + ss.set + '" sizes="' + (o.sizes || CARD_SIZES) + '"' + attrs + '>';
   }
+
+  /* ширина карточки в ленте: телефон почти во всю ширину, планшет две, ПК три-четыре */
+  var CARD_SIZES = '(min-width: 1280px) 280px, (min-width: 1000px) 300px, (min-width: 700px) 46vw, calc(100vw - 60px)';
+  var HERO_MIN = 1000;
+  var HERO_WIDTHS = [640, 960]; /* широкие кадры заглавной режутся своими размерами (tools/fix6_photos.py) */
+
+  /* заглавная: на телефоне кадр 4:5 из ленты, на ПК свой широкий кадр (hero) справа от поля с названием */
+  function heroPhotoHTML(item) {
+    if (item.src || !item.hero) return imgHTML(item, { eager: true, high: true, sizes: '(min-width: ' + HERO_MIN + 'px) 560px, ' + CARD_SIZES.split(', ').slice(2).join(', ') });
+    var h = srcsetOf(item.hero, HERO_WIDTHS), m = srcsetOf(item);
+    return '<picture><source media="(min-width: ' + HERO_MIN + 'px)" srcset="' + h.set + '" sizes="560px">' +
+      '<img src="' + m.src + '" srcset="' + m.set + '" sizes="' + CARD_SIZES.split(', ').slice(2).join(', ') + '" alt="' + esc(item.alt || item.title) +
+      '" width="800" height="1000" decoding="async" draggable="false" loading="eager" fetchpriority="high"></picture>';
+  }
+
+  /* заглавный товар задаётся в данных (featured), вёрстка от него не зависит */
+  function isHero(item) { return !!item.featured; }
 
   function priceHTML(item, data) {
     return '<span class="cnm-price">' + fmtPrice(item.price, data.currency) + '</span>' +
-      '<span class="cnm-ex">' + esc(data.priceNote) + '</span>';
+      (data.priceNote ? '<span class="cnm-ex">' + esc(data.priceNote) + '</span>' : '');
   }
 
-  /* "101 роза" -> число и слово для заглавной композиции */
-  function splitTitle(title) {
-    var m = /^(\d+)\s+(.+)$/.exec(String(title));
-    return m ? { num: m[1], word: m[2] } : null;
-  }
-
-  /* пометка для фото, которое не подтверждает количество или состав */
-  function noteHTML(item) {
-    return item.photoNote ? '<p class="cnm-card__note">' + esc(item.photoNote) + '</p>' : '';
-  }
+  /* категории товара: их может быть несколько */
+  function catsOf(item) { return item.cats || (item.category ? [item.category] : []); }
+  function inCat(item, cat) { return cat === 'all' || catsOf(item).indexOf(cat) > -1; }
 
   function cardHTML(item, data, o) {
     o = o || {};
     var hero = !!o.hero;
     var t = esc(item.title);
-    var heroType = '';
-    if (hero) {
-      var sp = splitTitle(item.title);
-      heroType = '<span class="cnm-hero-type" aria-hidden="true">' + (sp
-        ? '<span class="cnm-hero-num">' + esc(sp.num) + '</span><span class="cnm-hero-word">' + esc(sp.word) + '</span>'
-        : '<span class="cnm-hero-word">' + t + '</span>') + '</span>';
-    }
+    var style = hero && item.hero && !item.src ? ' style="--cnm-hero-ar: ' + (+item.hero.ar || 1) + '"' : '';
     return '<article class="cnm-card' + (hero ? ' cnm-card--hero' : '') + (item.isNew ? ' cnm-card--new' : '') +
-      '" data-id="' + esc(item.id) + '">' +
+      '" data-id="' + esc(item.id) + '"' + style + '>' +
       '<button class="cnm-card__photo" type="button" data-act="open" aria-label="Подробнее: ' + t + '">' +
-      imgHTML(item, hero ? { eager: true, sizes: '(min-width: 1100px) 640px, 100vw' } : { eager: o.eager }) +
-      heroType + '</button>' +
-      '<div class="cnm-card__body"><h3 class="cnm-card__title' + (hero ? ' cnm-sr' : '') + '">' + t + '</h3>' +
-      (hero
-        ? '<div class="cnm-card__meta"><p class="cnm-card__price">' + priceHTML(item, data) + '</p>' + noteHTML(item) + '</div>'
-        : '<p class="cnm-card__price">' + priceHTML(item, data) + '</p>' + noteHTML(item)) +
+      (hero ? heroPhotoHTML(item) : imgHTML(item, { eager: o.eager })) + '</button>' +
+      '<div class="cnm-card__body"><h3 class="cnm-card__title">' + t + '</h3>' +
+      '<p class="cnm-card__price">' + priceHTML(item, data) + '</p>' +
       (hero
         ? '<button class="cnm-btn cnm-card__order" type="button" data-act="order"><span>Заказать</span></button>'
         : '<button class="cnm-order" type="button" data-act="order">Заказать</button>') +
@@ -82,10 +92,13 @@
     var cats = [{ id: 'all', title: 'Все' }].concat(data.categories);
     var used = {};
     var live = liveItems(data);
-    live.forEach(function (it) { used[it.category] = true; });
+    live.forEach(function (it) { catsOf(it).forEach(function (c) { used[c] = true; }); });
     var catBtns = cats.filter(function (c) { return c.id === 'all' || used[c.id]; }).map(function (c) {
       return '<button type="button" data-act="cat" data-cat="' + esc(c.id) + '" aria-pressed="' + (c.id === cat) + '">' + esc(c.title) + '</button>';
-    }).join('');
+    });
+    /* на телефоне категории идут двумя ровными рядами: перенос после первой половины, а не одно слово на второй строке */
+    if (catBtns.length > 3) catBtns.splice(Math.ceil(catBtns.length / 2), 0, '<span class="cnm-cats__br" aria-hidden="true"></span>');
+    catBtns = catBtns.join('');
     var sort = state.sort || '';
     return '<div class="cnm-tools">' +
       '<p class="cnm-demo"><span>' + esc(data.demoNote) + '</span><span class="cnm-demo__sep" aria-hidden="true"> · </span>' +
@@ -102,7 +115,7 @@
   function view(data, state) {
     state = state || {};
     var cat = state.category || 'all';
-    var items = liveItems(data).filter(function (it) { return cat === 'all' || it.category === cat; });
+    var items = liveItems(data).filter(function (it) { return inCat(it, cat); });
     if (state.sort === 'asc' || state.sort === 'desc') {
       var k = state.sort === 'asc' ? 1 : -1;
       items = items.slice().sort(function (a, b) { return k * (a.price - b.price); });
@@ -111,34 +124,50 @@
     return { items: items, plain: plain };
   }
 
+  /* навигация ленты в духе нумерации страниц издания: 01 / 09, тонкие стрелки, линия прогресса */
+  var ARROW = '<svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true" focusable="false"><path d="M1 6h20M16 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
+  function navHTML(count) {
+    var n = (count < 10 ? '0' : '') + count;
+    return '<div class="cnm-rnav" data-rnav hidden>' +
+      '<p class="cnm-rnav__count" aria-hidden="true"><span data-rnav-pos>01</span><span class="cnm-rnav__sep"> / </span><span data-rnav-total>' + n + '</span></p>' +
+      '<span class="cnm-rnav__line" aria-hidden="true"><span data-rnav-fill></span></span>' +
+      '<button type="button" class="cnm-rnav__btn cnm-rnav__btn--prev" data-rnav-go="-1" aria-label="Предыдущие букеты">' + ARROW + '</button>' +
+      '<button type="button" class="cnm-rnav__btn" data-rnav-go="1" aria-label="Следующие букеты">' + ARROW + '</button>' +
+      '</div>';
+  }
+
+  /* каталог: панель фильтров, лента одной коллекции (заглавная открывает её), навигация */
   function gridHTML(data, state) {
     var v = view(data, state);
-    var html = '';
     var heroDone = false;
-    var tools = toolsHTML(data, state);
-    v.items.forEach(function (it, i) {
-      var hero = !v.plain && it.featured && !heroDone;
-      if (i === 0 && !hero) html += tools;
-      html += cardHTML(it, data, { hero: hero, eager: false });
-      if (hero) { heroDone = true; html += tools; }
-    });
-    if (!v.items.length) html = tools + '<p class="cnm-empty">' +
-      (liveItems(data).length ? 'В этой категории пока нет букетов.' : 'В каталоге пока нет букетов. Добавить новый можно в панели.') + '</p>';
+    var cards = v.items.map(function (it, i) {
+      var hero = !v.plain && isHero(it) && i === 0;
+      if (hero) heroDone = true;
+      /* сразу грузится заглавная, видимые карточки ленты браузер подгружает сам, следующие - скрипт заранее */
+      return cardHTML(it, data, { hero: hero, eager: hero });
+    }).join('');
+    var html = '<div class="cnm-inner cnm-inner--tools">' + toolsHTML(data, state) + '</div>';
+    if (v.items.length) {
+      html += '<div class="cnm-rail' + (heroDone ? ' cnm-rail--hero' : '') + '" data-rail>' +
+        '<div class="cnm-track" data-track tabindex="0" role="group" aria-label="Букеты, листайте вправо">' + cards + '</div></div>' +
+        '<div class="cnm-inner">' + navHTML(v.items.length) + '</div>';
+    } else {
+      html += '<div class="cnm-inner"><p class="cnm-empty">' +
+        (liveItems(data).length ? 'В этой категории пока нет букетов.' : 'В каталоге пока нет букетов. Добавить новый можно в панели.') + '</p></div>';
+    }
     return { html: html, plain: !heroDone, count: v.items.length };
   }
 
   function sectionInnerHTML(data, state) {
     var g = gridHTML(data, state);
-    return '<div class="cnm-inner">' +
-      '<h2 class="cnm-title" id="cnm-title">Каталог</h2>' +
+    return '<div class="cnm-inner"><h2 class="cnm-title" id="cnm-title">Каталог</h2></div>' +
       '<div class="cnm-grid' + (g.plain ? ' cnm-grid--plain' : '') + '" data-cnm-grid>' + g.html + '</div>' +
-      '<p class="cnm-sr" role="status" data-cnm-status></p>' +
-      '<p class="cnm-delivery">' + esc(data.delivery) + '</p>' +
-      '</div>';
+      '<div class="cnm-inner"><p class="cnm-sr" role="status" data-cnm-status></p>' +
+      '<p class="cnm-delivery">' + esc(data.delivery) + '</p></div>';
   }
 
   return {
-    esc: esc, fmtPrice: fmtPrice, imgHTML: imgHTML, priceHTML: priceHTML, splitTitle: splitTitle,
-    cardHTML: cardHTML, toolsHTML: toolsHTML, liveItems: liveItems, view: view, gridHTML: gridHTML, sectionInnerHTML: sectionInnerHTML
+    esc: esc, fmtPrice: fmtPrice, imgHTML: imgHTML, srcsetOf: srcsetOf, priceHTML: priceHTML, catsOf: catsOf, inCat: inCat,
+    cardHTML: cardHTML, toolsHTML: toolsHTML, liveItems: liveItems, isHero: isHero, navHTML: navHTML, view: view, gridHTML: gridHTML, sectionInnerHTML: sectionInnerHTML
   };
 });
