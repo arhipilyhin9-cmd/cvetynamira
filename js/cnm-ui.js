@@ -10,6 +10,10 @@
   try { data = JSON.parse(dataEl.textContent); } catch (e) { return; }
   var store = new Store(data);
   var esc = R.esc;
+  /* боевая версия на хостинге (mode: shop): настоящие заказы, без демо-подписей и панели */
+  var ENV = null;
+  try { var envEl = document.getElementById('cnm-env'); ENV = envEl ? JSON.parse(envEl.textContent) : null; } catch (e) { ENV = null; }
+  var SHOP = !!(ENV && ENV.mode === 'shop');
   var fmt = function (n) { return R.fmtPrice(n, store.data.currency); };
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var canVT = typeof document.startViewTransition === 'function' && !reduce;
@@ -275,7 +279,9 @@
     } else if (act === 'open') {
       openDetail(id, b.querySelector('img'));
     } else if (act === 'order') {
-      openCheckout(id);
+      var oi = store.get(id);
+      if (oi && R.sizesOn(oi).length && !(order.itemId === id && sizeOk(oi, order.size))) openDetail(id, null, true);
+      else openCheckout(id);
     } else if (act === 'panel') {
       openPanel();
     }
@@ -423,23 +429,54 @@
     sync();
   }
 
-  function openDetail(id, fromImg) {
+  /* размеры: выбранный размер хранится в заказе, пока покупатель не выбрал другой товар */
+  function sizeOk(it, sid) { return R.sizesOn(it).some(function (z) { return z.id === sid; }); }
+  function sizeOf(it, sid) { return R.sizesOn(it).filter(function (z) { return z.id === sid; })[0] || null; }
+  function sizesHTML(it, sel) {
+    var on = R.sizesOn(it);
+    if (!on.length) return '';
+    return '<fieldset class="cnm-sizes" data-sizes><legend class="cnm-detail__label">Размер</legend><div class="cnm-sizes__row">' +
+      on.map(function (z) {
+        return '<label class="cnm-size"><input type="radio" name="cnm-size" value="' + esc(z.id) + '"' + (z.id === sel ? ' checked' : '') + ' aria-describedby="cnm-e-size">' +
+          '<span><b>' + esc(z.id) + '</b> ' + fmt(z.price) + '</span></label>';
+      }).join('') + '</div><p class="cnm-err" id="cnm-e-size" role="alert" hidden></p></fieldset>';
+  }
+  function detailPrice(it, sid) {
+    var z = sizeOf(it, sid);
+    return z ? R.priceHTML({ price: z.price, priceTbd: it.priceTbd }, store.data) : R.priceHTML(it, store.data);
+  }
+  function openDetail(id, fromImg, askSize, swapFrom) {
     var it = store.get(id);
     if (!it) return;
+    var sel = order.itemId === id && sizeOk(it, order.size) ? order.size : '';
     detail.innerHTML =
       '<div class="cnm-scroll">' + topbar('Каталог') +
       '<div class="cnm-detail__grid">' + galleryHTML(it) +
       '<div class="cnm-detail__info">' +
       (it.no ? '<p class="cnm-detail__no">№ ' + it.no + '</p>' : '') +
       '<h3 class="cnm-detail__title">' + esc(it.title) + '</h3>' +
-      '<p class="cnm-detail__price">' + R.priceHTML(it, store.data) + '</p>' +
+      '<p class="cnm-detail__price" data-detail-price>' + detailPrice(it, sel) + '</p>' +
+      sizesHTML(it, sel) +
+      (it.priceTbd ? '<p class="cnm-detail__note">Цена из каталога ВКонтакте. Точную стоимость подтвердим после заказа.</p>' : '') +
       (it.composition ? '<p class="cnm-detail__comp"><span class="cnm-detail__label">Состав</span> ' + esc(it.composition) + '</p>' : '') +
       (it.note ? '<p class="cnm-detail__note">' + esc(it.note) + '</p>' : '') +
       '<button class="cnm-btn cnm-btn--wide" type="button" data-detail-order><span>Заказать</span></button>' +
       '<p class="cnm-detail__delivery">' + esc(store.data.delivery) + '</p>' +
       '</div></div></div>';
     bindGallery(detail);
-    $('[data-detail-order]', detail).onclick = function () { swapToCheckout(it.id); };
+    var sizeErr = function (on) { var e = $('#cnm-e-size', detail); if (!e) return; e.textContent = on ? 'Выберите размер' : ''; e.hidden = !on; };
+    $$('input[name="cnm-size"]', detail).forEach(function (r) {
+      r.onchange = function () {
+        sel = r.value; sizeErr(false);
+        $('[data-detail-price]', detail).innerHTML = detailPrice(it, sel);
+      };
+    });
+    $('[data-detail-order]', detail).onclick = function () {
+      if (R.sizesOn(it).length && !sizeOk(it, sel)) { sizeErr(true); var f = $('input[name="cnm-size"]', detail); if (f) f.focus(); return; }
+      if (order.itemId !== it.id || order.size !== sel) { order.seenFor = null; }
+      order.size = sel;
+      swapToCheckout(it.id);
+    };
     var big = $('.cnm-detail__photo img', detail);
     detailSrcImg = fromImg || null;
     detail._onclose = function (done) {
@@ -454,7 +491,9 @@
         back.style.viewTransitionName = 'cnm-photo';
       }).finished.then(function () { back.style.viewTransitionName = ''; }, function () { back.style.viewTransitionName = ''; });
     };
-    if (canVT && fromImg && fromImg.complete) {
+    if (swapFrom) {
+      swapDialog(swapFrom, detail, { focus: 'input[name="cnm-size"]' });
+    } else if (canVT && fromImg && fromImg.complete) {
       fromImg.style.viewTransitionName = 'cnm-photo';
       var ret = document.activeElement;
       document.startViewTransition(function () {
@@ -463,8 +502,9 @@
         openDialog(detail, { returnFocus: ret });
       }).finished.then(function () { big.style.viewTransitionName = ''; }, function () { big.style.viewTransitionName = ''; });
     } else {
-      openDialog(detail);
+      openDialog(detail, askSize ? { focus: 'input[name="cnm-size"]' } : undefined);
     }
+    if (askSize) { var e0 = $('#cnm-e-size', detail); if (e0) { e0.textContent = 'Выберите размер'; e0.hidden = false; } }
   }
 
   /* ---------- оформление ---------- */
@@ -489,8 +529,10 @@
   }
 
   function summary(it) {
+    var z = sizeOf(it, order.itemId === it.id ? order.size : '');
     return '<div class="cnm-sum"><div class="cnm-sum__img">' + R.imgHTML(it, { sizes: '96px' }) + '</div>' +
-      '<div><p class="cnm-sum__title">' + esc(it.title) + '</p><p class="cnm-sum__label">Стоимость букета</p><p class="cnm-sum__price">' + R.priceHTML(it, store.data) + '</p></div></div>';
+      '<div><p class="cnm-sum__title">' + esc(it.title) + '</p>' + (z ? '<p class="cnm-sum__size">Размер ' + esc(z.id) + '</p>' : '') +
+      '<p class="cnm-sum__label">Стоимость букета</p><p class="cnm-sum__price">' + (z ? R.priceHTML({ price: z.price, priceTbd: it.priceTbd }, store.data) : R.priceHTML(it, store.data)) + '</p></div></div>';
   }
 
   function renderCheckout() {
@@ -498,11 +540,12 @@
     if (!it) return;
     var head = topbar('Оформление', 'Шаг ' + step + ' из 2 · ' + (step === 1 ? 'Получение' : 'Контакты'), step === 2);
     /* после заполнения примером на втором шаге остаётся только пометка демо */
-    var demo = step === 2 && sampleUsed
+    var demo = SHOP ? '' : step === 2 && sampleUsed
       ? '<p class="cnm-demobar cnm-demobar--soft">Демо. Не вводите реальные данные</p>'
       : '<div class="cnm-demobar"><p>Демо. Не вводите реальные данные</p>' +
         '<button type="button" class="cnm-pseudo" data-sample>Заполнить примером</button></div>';
     var body = '';
+    if (SHOP && !ENV.ordersOpen) { checkout.innerHTML = '<div class="cnm-scroll">' + topbar('Заказ') + closedHTML(it) + '</div>'; return; }
     if (step === 1) {
       body = summary(it) +
         '<p class="cnm-note">' + esc(store.data.delivery) + '</p>' +
@@ -525,9 +568,13 @@
         '</fieldset>' +
         '<div class="cnm-field" data-field="consent"><label class="cnm-check cnm-consent"><input type="checkbox" name="consent" id="cnm-f-consent"' +
         (order.consent ? ' checked' : '') + ' aria-describedby="cnm-e-consent"> <span>Согласен(на) на обработку персональных данных</span></label>' +
-        '<p class="cnm-docs"><button type="button" class="cnm-link" data-doc>Согласие</button> <button type="button" class="cnm-link" data-doc>Политика конфиденциальности</button></p>' +
+        (SHOP
+          ? '<p class="cnm-docs"><a class="cnm-link" href="/soglasie/" target="_blank" rel="noopener">Согласие</a> <a class="cnm-link" href="/politika/" target="_blank" rel="noopener">Политика конфиденциальности</a></p>'
+          : '<p class="cnm-docs"><button type="button" class="cnm-link" data-doc>Согласие</button> <button type="button" class="cnm-link" data-doc>Политика конфиденциальности</button></p>') +
         '<p class="cnm-err" id="cnm-e-consent" hidden></p></div>' +
-        '<div class="cnm-actions"><button class="cnm-btn cnm-btn--wide" type="submit"><span>Оформить заказ</span></button></div>';
+        (SHOP ? '<div class="cnm-hp" aria-hidden="true"><label>Сайт <input type="text" name="website" tabindex="-1" autocomplete="off" value=""></label></div>' : '') +
+        '<div class="cnm-send" data-send hidden></div>' +
+        '<div class="cnm-actions"><button class="cnm-btn cnm-btn--wide" type="submit" data-submit><span>Оформить заказ</span></button></div>';
     }
     checkout.innerHTML = '<div class="cnm-scroll">' + head + '<form class="cnm-form" novalidate>' + demo + body + '</form></div>';
     bindCheckout();
@@ -580,7 +627,8 @@
       var err = Order.validate(step, order);
       if (Object.keys(err).length) { showErrors(err); return; }
       if (step === 1) { step = 2; renderCheckout(); $('.cnm-scroll', checkout).scrollTop = 0; $('#cnm-f-name', checkout).focus({ preventScroll: true }); }
-      else finishOrder();
+      else if (SHOP) shopSubmit();
+      else demoSubmit();
     });
     var back = $('[data-back]', checkout);
     if (back) back.onclick = function () { readForm(); step = 1; renderCheckout(); $('#cnm-f-date', checkout).focus({ preventScroll: true }); };
@@ -597,13 +645,15 @@
   }
 
   function openCheckout(id) {
-    if (order.itemId !== id) { order.itemId = id; }
+    if (order.itemId !== id) { order.itemId = id; order.size = ''; }
+    seen(id);
     step = 1;
     renderCheckout();
     openDialog(checkout, { focus: '#cnm-f-date' });
   }
   function swapToCheckout(id) {
-    order.itemId = id; step = 1; renderCheckout();
+    if (order.itemId !== id) order.seenFor = null;
+    order.itemId = id; seen(id); step = 1; renderCheckout();
     swapDialog(detail, checkout, { focus: '#cnm-f-date' });
   }
 
@@ -614,6 +664,129 @@
       '<p class="cnm-doc__text">Демонстрационный раздел. Документ будет размещён перед запуском.</p>' +
       '<div class="cnm-actions"><button type="button" class="cnm-order" data-close>Понятно</button></div></div>';
     openDialog(doc);
+  }
+
+  /* ---------- боевое оформление: отправка на сервер ---------- */
+  /* цена, которую покупатель видел, открывая заказ: если её поменяли, сервер попросит подтвердить новую */
+  function seen(id) {
+    var it = store.get(id), z = it && sizeOf(it, order.size), key = id + '|' + (order.size || '');
+    if (it && order.seenFor !== key) { order.seenPrice = z ? z.price : it.price; order.seenFor = key; }
+  }
+  function newKey() {
+    var a = new Uint8Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+  function contactsHTML() {
+    var s = (ENV && ENV.shop) || {};
+    return '<div class="cnm-contacts"><a class="cnm-btn cnm-btn--wide" href="tel:' + esc(s.phone_href) + '"><span>Позвонить ' + esc(s.phone) + '</span></a>' +
+      '<p class="cnm-contacts__alt"><a class="cnm-link" href="' + esc(s.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      ' <a class="cnm-link" href="' + esc(s.vk) + '" target="_blank" rel="noopener">ВКонтакте</a>' +
+      ' <a class="cnm-link" href="' + esc(s.telegram) + '" target="_blank" rel="noopener">Telegram</a></p></div>';
+  }
+  /* онлайн-заказ ещё не включён: тот же букет по телефону или в мессенджере */
+  function closedHTML(it) {
+    return '<div class="cnm-form cnm-closed">' + summary(it) +
+      '<p class="cnm-note">Онлайн-оформление скоро заработает. Сейчас этот букет можно заказать по телефону или в мессенджере.</p>' +
+      '<p class="cnm-hint">Назовите букет: "' + esc(it.title) + '"' + (it.no ? ', № ' + it.no : '') + '</p>' + contactsHTML() + '</div>';
+  }
+  function sendBox(html) {
+    var b = $('[data-send]', checkout); if (!b) return;
+    b.innerHTML = html; b.hidden = !html;
+    if (html) { b.scrollIntoView({ block: 'center' }); var f = $('[data-send-focus]', b); if (f) f.focus({ preventScroll: true }); }
+  }
+  function sendBusy(on, label) {
+    var b = $('[data-submit]', checkout); if (!b) return;
+    if (on) { b.setAttribute('aria-busy', 'true'); b.disabled = true; $('span', b).textContent = 'Отправляем…'; }
+    else { b.removeAttribute('aria-busy'); b.disabled = false; $('span', b).textContent = label || 'Оформить заказ'; }
+  }
+  /* демо проверяет то же, что сервер: букет на сайте (не скрыт ни сам, ни группой) и размер включён */
+  function demoSubmit() {
+    var li = store.get(order.itemId);
+    if (!li || !R.isShown(li, store.data)) {
+      sendBox('<p class="cnm-send__t" data-send-focus tabindex="-1">Этот букет уже нельзя заказать: его убрали с сайта. Выберите другой.</p>' +
+        '<div class="cnm-send__acts"><button type="button" class="cnm-order" data-close>Вернуться в каталог</button></div>');
+      return;
+    }
+    if (R.sizesOn(li).length && !sizeOk(li, order.size)) { order.size = ''; openDetail(order.itemId, null, true, checkout); return; }
+    sendBox('');
+    finishOrder();
+  }
+  var sending = false;
+  function shopSubmit(tries) {
+    if (sending && !tries) return;
+    var it = store.get(order.itemId);
+    if (!it) return;
+    if (!order.key) order.key = newKey();
+    sending = true;
+    sendBusy(true); sendBox('');
+    var p = {
+      key: order.key, itemId: order.itemId, size: order.size || '', seenPrice: order.seenPrice, date: order.date, time: order.time, address: order.address,
+      name: order.name, phone: order.phone, otherRecipient: !!order.otherRecipient, recipientName: order.recipientName,
+      recipientPhone: order.recipientPhone, card: order.card, comment: order.comment, consent: !!order.consent,
+      consentVersion: ENV.consentVersion || '', website: order.website || ''
+    };
+    fetch('/api/order.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })
+      .then(function (r) { return r.json().then(function (j) { return { st: r.status, j: j }; }, function () { return { st: r.status, j: { error: 'server' } }; }); })
+      .then(function (res) { shopResult(res.j, tries || 0); }, function () { shopResult({ error: 'net' }, tries || 0); });
+  }
+  function shopResult(j, tries) {
+    var s = (ENV && ENV.shop) || {};
+    var call = ' <a class="cnm-link" href="tel:' + esc(s.phone_href) + '">' + esc(s.phone) + '</a>';
+    if (j.ok) { sending = false; shopDone(j); return; }
+    /* первое нажатие ещё отправляется: ждём его итога тем же ключом */
+    if (j.error === 'pending' && tries < 8) { setTimeout(function () { shopSubmit(tries + 1); }, 2500); return; }
+    sending = false;
+    if (j.error === 'price') {
+      var it = store.get(order.itemId), was = order.seenPrice;
+      if (order.size) store.setSizePrice(order.itemId, order.size, j.price); else store.setPrice(order.itemId, j.price);
+      sendBusy(false);
+      sendBox('<p class="cnm-send__t">Цена этого букета изменилась: теперь ' + fmt(j.price) + ' вместо ' + fmt(was) + '.</p>' +
+        '<div class="cnm-send__acts"><button type="button" class="cnm-btn" data-price-ok data-send-focus><span>Оформить за ' + fmt(j.price) + '</span></button>' +
+        '<button type="button" class="cnm-order" data-close>Вернуться в каталог</button></div>');
+      var sum = $('.cnm-sum__price', checkout); if (sum && it) sum.innerHTML = order.size ? R.priceHTML({ price: j.price, priceTbd: it.priceTbd }, store.data) : R.priceHTML(it, store.data);
+      $('[data-price-ok]', checkout).onclick = function () { order.seenPrice = j.price; shopSubmit(); };
+      return;
+    }
+    if (j.error === 'gone') {
+      store.removeItem(order.itemId);
+      sendBusy(false);
+      sendBox('<p class="cnm-send__t" data-send-focus tabindex="-1">Этот букет уже нельзя заказать: его убрали из каталога. Выберите другой или позвоните нам:' + call + '</p>' +
+        '<div class="cnm-send__acts"><button type="button" class="cnm-order" data-close>Вернуться в каталог</button></div>');
+      $('[data-submit]', checkout).disabled = true;
+      return;
+    }
+    if (j.error === 'invalid' && j.fields && j.fields.size) {
+      /* размер не выбран или его выключили: назад к карточке с выбором размера */
+      sendBusy(false); order.size = '';
+      openDetail(order.itemId, null, true, checkout);
+      return;
+    }
+    if (j.error === 'invalid' && j.fields) {
+      sendBusy(false);
+      if (j.fields.date || j.fields.address) { step = 1; renderCheckout(); }
+      showErrors(j.fields);
+      return;
+    }
+    var msg = j.error === 'net' ? 'Нет связи с сайтом. Данные формы сохранены: проверьте интернет и нажмите "Отправить ещё раз" или позвоните' + call
+      : j.message ? esc(j.message).replace(esc(s.phone), '') + (j.message.indexOf(s.phone) > -1 || j.error === 'rate' || j.error === 'closed' ? call : '')
+      : 'Не получилось отправить заказ. Данные формы сохранены: попробуйте ещё раз или позвоните' + call;
+    sendBusy(false, j.error === 'rate' || j.error === 'closed' ? 'Оформить заказ' : 'Отправить ещё раз');
+    sendBox('<p class="cnm-send__t cnm-send__t--err" data-send-focus tabindex="-1">' + msg + '</p>');
+  }
+  function shopDone(j) {
+    checkout.innerHTML = '<div class="cnm-scroll">' + topbar('Заказ') +
+      '<div class="cnm-owner cnm-done">' +
+      '<h3 class="cnm-owner__title" tabindex="-1">Заказ оформлен</h3>' +
+      '<p class="cnm-done__no">Номер заказа: <b>' + esc(j.no) + '</b></p>' +
+      '<p class="cnm-done__t">Мы перезвоним, чтобы подтвердить заказ и доставку.</p>' +
+      (j.dry ? '<p class="cnm-owner__note">Сухой прогон: сообщение никуда не отправлено. Так его получила бы владелица:</p><pre class="cnm-dry">' + esc(j.preview) + '</pre>' : '') +
+      '<div class="cnm-owner__next"><button class="cnm-btn cnm-btn--wide" type="button" data-close><span>Вернуться в каталог</span></button></div>' +
+      '</div></div>';
+    $('.cnm-scroll', checkout).scrollTop = 0;
+    $('.cnm-owner__title', checkout).focus({ preventScroll: true });
+    /* следующий заказ - с чистой формой и новым ключом */
+    var keep = order.itemId, ks = order.size; order = Order.blank(); order.itemId = keep; order.size = ks; sampleUsed = false;
   }
 
   /* ---------- так вы получите заказ ---------- */
@@ -657,7 +830,7 @@
       $('.cnm-owner__title', checkout).setAttribute('tabindex', '-1');
       $('.cnm-owner__title', checkout).focus({ preventScroll: true });
       /* следующий заказ начинается с чистой формы */
-      var keep = order.itemId; order = Order.blank(); order.itemId = keep; sampleUsed = false;
+      var keep = order.itemId, ks = order.size; order = Order.blank(); order.itemId = keep; order.size = ks; sampleUsed = false;
     });
   }
 
@@ -699,7 +872,7 @@
       '</div><div class="cnm-add__preview"><p class="cnm-label">Так букет будет выглядеть в каталоге</p><div data-preview>' + previewCard() + '</div><div class="cnm-add__fix" data-draft-fixbox></div></div></div>' +
       '<div class="cnm-actions"><button class="cnm-btn cnm-btn--wide" type="submit"><span>Добавить в каталог</span></button></div>' +
       '</form>';
-    var prices = '<ul class="cnm-prices">' + store.data.items.map(prowHTML).join('') + '</ul>' +
+    var prices = groupsHTML() + '<ul class="cnm-prices">' + store.data.items.map(prowHTML).join('') + '</ul>' +
       '<p class="cnm-prices__empty"' + (store.data.items.length ? ' hidden' : '') + '>Букетов пока нет. Добавьте первый во вкладке "Добавить букет".</p>';
     panel.innerHTML = '<div class="cnm-scroll">' + topbar('Ваш каталог') +
       '<div class="cnm-panel__body">' +
@@ -711,6 +884,38 @@
     bindPanel();
   }
 
+  /* сезонные группы: один переключатель скрывает или возвращает всю группу, порядок в ленте не меняется */
+  function groupsHTML() {
+    var gs = store.data.groups || [];
+    if (!gs.length) return '';
+    return '<section class="cnm-groups" aria-labelledby="cnm-l-groups"><p class="cnm-label" id="cnm-l-groups">Сезонные группы</p>' +
+      '<p class="cnm-hint">Скрывают всю группу одним нажатием. При включении букеты вернутся на прежние места, а скрытые по отдельности останутся скрытыми.</p>' +
+      '<ul class="cnm-groups__list">' + gs.map(function (g) {
+        var n = store.data.items.filter(function (it) { return it.group === g.id && !it.removed; }).length;
+        return '<li class="cnm-group' + (g.hidden ? ' cnm-group--off' : '') + '"><span class="cnm-group__t">' + esc(g.title) + ' <span class="cnm-muted">' + n + '</span></span>' +
+          '<span class="cnm-group__st">' + (g.hidden ? 'скрыты' : 'на сайте') + '</span>' +
+          '<button type="button" class="cnm-pseudo" data-group="' + esc(g.id) + '" aria-pressed="' + !!g.hidden + '" aria-label="' + (g.hidden ? 'Показать группу ' : 'Скрыть группу ') + esc(g.title) + '">' +
+          (g.hidden ? 'Показать' : 'Скрыть') + '</button></li>';
+      }).join('') + '</ul></section>';
+  }
+  /* почему букета нет на сайте: скрыт сам, скрыт группой, выключены все размеры */
+  function whyHTML(it) {
+    var w = store.hiddenWhy(it), out = [];
+    if (w.indexOf('self') > -1) out.push('скрыт вами');
+    if (w.indexOf('group') > -1) out.push('скрыт с группой "' + esc((store.group(it.group) || {}).title || '') + '"');
+    if (w.indexOf('sizes') > -1) out.push('все размеры выключены');
+    return out.length ? '<p class="cnm-prow__why">Не на сайте: ' + out.join(', ') + '</p>' : '';
+  }
+  function peditHTML(it, z) {
+    var id = esc(it.id), key = 'cnm-p-' + id + (z ? '-' + esc(z.id) : ''), v = z ? z.price : it.price;
+    return '<div class="cnm-pedit' + (z && z.off ? ' cnm-pedit--off' : '') + '"' + (z ? ' data-size="' + esc(z.id) + '"' : '') + '>' +
+      (z ? '<label class="cnm-pedit__size" for="' + key + '">' + esc(z.id) + '</label>' : '') +
+      '<input class="cnm-input cnm-input--price" id="' + key + '" type="text" inputmode="numeric" maxlength="9" value="' + v + '" data-was="' + v + '"' +
+      (z ? ' aria-label="Цена размера ' + esc(z.id) + '"' : ' aria-label="Цена букета ' + esc(it.title) + '"') + '>' +
+      '<span class="cnm-rub">₽</span><button type="button" class="cnm-order" data-save disabled>Сохранить</button>' +
+      (z ? '<button type="button" class="cnm-pseudo" data-size-off aria-pressed="' + !!z.off + '" aria-label="' + (z.off ? 'Включить размер ' : 'Выключить размер ') + esc(z.id) + '">' + (z.off ? 'Включить' : 'Выключить') + '</button>' : '') +
+      '</div>';
+  }
   /* "Мои букеты": строка букета или строка "удалён" с возвратом */
   function prowHTML(it) {
     var id = esc(it.id), t = esc(it.title);
@@ -718,13 +923,22 @@
       return '<li class="cnm-prow cnm-prow--gone" data-id="' + id + '"><p class="cnm-prow__gone">Букет "' + t + '" удалён</p>' +
         '<button type="button" class="cnm-pseudo" data-restore aria-label="Вернуть букет ' + t + '">Вернуть</button></li>';
     }
-    return '<li class="cnm-prow" data-id="' + id + '"><div class="cnm-prow__img">' + R.imgHTML(it, { sizes: '64px' }) + '</div>' +
-      '<div class="cnm-prow__main"><div class="cnm-prow__head"><label class="cnm-prow__name" for="cnm-p-' + id + '">' + t + '</label>' +
+    var g = it.group && store.group(it.group), off = !R.isShown(it, store.data);
+    return '<li class="cnm-prow' + (off ? ' cnm-prow--off' : '') + '" data-id="' + id + '"><div class="cnm-prow__img">' + R.imgHTML(it, { sizes: '64px' }) + '</div>' +
+      '<div class="cnm-prow__main"><div class="cnm-prow__head"><p class="cnm-prow__name">' + t + (it.no ? ' <span class="cnm-muted">№ ' + it.no + '</span>' : '') + '</p>' +
       '<button type="button" class="cnm-pseudo cnm-prow__del" data-del aria-label="Удалить букет ' + t + '">Удалить</button></div>' +
-      '<div class="cnm-prow__edit"><input class="cnm-input cnm-input--price" id="cnm-p-' + id + '" type="text" inputmode="numeric" maxlength="9" value="' + it.price + '" data-was="' + it.price + '">' +
-      '<span class="cnm-rub">₽</span><button type="button" class="cnm-order" data-save disabled>Сохранить</button></div>' +
+      (g ? '<p class="cnm-prow__tags"><span class="cnm-tag">' + esc(g.title) + '</span></p>' : '') + whyHTML(it) +
+      (it.sizes ? '<div class="cnm-prow__sizes">' + it.sizes.map(function (z) { return peditHTML(it, z); }).join('') + '</div>' : peditHTML(it, null)) +
       '<p class="cnm-prow__msg" aria-live="polite"></p>' +
-      '<button type="button" class="cnm-pseudo cnm-prow__fix" data-fix aria-label="Поправить фото букета ' + t + '">Поправить фото</button></div></li>';
+      '<div class="cnm-prow__acts"><button type="button" class="cnm-pseudo" data-hide aria-pressed="' + !!it.hidden + '" aria-label="' + (it.hidden ? 'Показать на сайте букет ' : 'Скрыть с сайта букет ') + t + '">' + (it.hidden ? 'Показать' : 'Скрыть') + '</button>' +
+      '<button type="button" class="cnm-pseudo cnm-prow__fix" data-fix aria-label="Поправить фото букета ' + t + '">Поправить фото</button></div></div></li>';
+  }
+  /* после скрытия или показа: список перерисовывается на месте, фокус остаётся на той же кнопке */
+  function rerenderList(focusSel) {
+    var sc = $('.cnm-scroll', panel), top = sc ? sc.scrollTop : 0;
+    renderPanel();
+    sc = $('.cnm-scroll', panel); if (sc) sc.scrollTop = top;
+    var f = focusSel && $(focusSel, panel); if (f) f.focus({ preventScroll: true });
   }
   function panelSay(text) { var s = $('[data-panel-status]', panel); if (s) { s.textContent = ''; setTimeout(function () { s.textContent = text; }, 30); } }
   /* таймеры отмены: у каждого удалённого букета свой, 8 секунд */
@@ -1242,18 +1456,26 @@
         closeAll();
       });
     }
+    $$('[data-group]', panel).forEach(function (b) {
+      b.onclick = function () {
+        var gid = b.getAttribute('data-group'), g = store.group(gid);
+        store.setGroupHidden(gid, !g.hidden);
+        rerenderList('[data-group="' + gid + '"]');
+        panelSay('Группа "' + g.title + '" ' + (g.hidden ? 'скрыта' : 'снова на сайте'));
+      };
+    });
     var list = $('.cnm-prices', panel);
     if (list) {
       list.addEventListener('input', function (e) {
-        var row = e.target.closest('.cnm-prow'); if (!row || e.target.tagName !== 'INPUT') return;
-        var input = e.target, btn = $('[data-save]', row), msg = $('.cnm-prow__msg', row);
+        var row = e.target.closest('.cnm-prow'), pe = e.target.closest('.cnm-pedit'); if (!row || !pe || e.target.tagName !== 'INPUT') return;
+        var input = e.target, btn = $('[data-save]', pe), msg = $('.cnm-prow__msg', row);
         var digits = input.value.replace(/[^\d]/g, '');
         btn.disabled = !digits || digits === input.getAttribute('data-was');
         msg.textContent = '';
       });
       list.addEventListener('keydown', function (e) {
-        var row = e.target.closest('.cnm-prow'); if (!row || e.target.tagName !== 'INPUT' || e.key !== 'Enter') return;
-        var btn = $('[data-save]', row); if (!btn.disabled) { e.preventDefault(); btn.click(); }
+        var pe = e.target.closest('.cnm-pedit'); if (!pe || e.target.tagName !== 'INPUT' || e.key !== 'Enter') return;
+        var btn = $('[data-save]', pe); if (!btn.disabled) { e.preventDefault(); btn.click(); }
       });
       list.addEventListener('click', function (e) {
         var row = e.target.closest('.cnm-prow'); if (!row) return;
@@ -1261,16 +1483,31 @@
         if (e.target.closest('[data-del]')) { deleteItem(id); return; }
         if (e.target.closest('[data-restore]')) { restoreItem(id); return; }
         if (e.target.closest('[data-fix]')) { fixPhoto(id, e.target.closest('[data-fix]')); return; }
+        var it0 = store.get(id);
+        if (e.target.closest('[data-hide]')) {
+          store.setHidden(id, !it0.hidden);
+          rerenderList('.cnm-prow[data-id="' + id + '"] [data-hide]');
+          panelSay(it0.hidden ? 'Букет "' + it0.title + '" скрыт с сайта' : 'Букет "' + it0.title + '" снова на сайте');
+          return;
+        }
+        var pe = e.target.closest('.cnm-pedit'), sid = pe && pe.getAttribute('data-size');
+        if (e.target.closest('[data-size-off]')) {
+          var z0 = store.sizeOf(it0, sid);
+          store.setSizeOff(id, sid, !z0.off);
+          rerenderList('.cnm-prow[data-id="' + id + '"] .cnm-pedit[data-size="' + sid + '"] [data-size-off]');
+          panelSay('Размер ' + sid + (z0.off ? ' выключен' : ' включён'));
+          return;
+        }
         if (!e.target.closest('[data-save]')) return;
-        var input = $('input', row), btn = $('[data-save]', row), msg = $('.cnm-prow__msg', row);
-        var err = store.setPrice(id, input.value);
+        var input = $('input', pe), btn = $('[data-save]', pe), msg = $('.cnm-prow__msg', row);
+        var err = sid ? store.setSizePrice(id, sid, input.value) : store.setPrice(id, input.value);
         if (err) { msg.textContent = err; msg.classList.add('cnm-prow__msg--err'); return; }
-        var it = store.get(row.getAttribute('data-id'));
-        input.setAttribute('data-was', String(it.price));
-        input.value = String(it.price);
+        var it = store.get(id), v = sid ? store.sizeOf(it, sid).price : it.price;
+        input.setAttribute('data-was', String(v));
+        input.value = String(v);
         btn.disabled = true;
         msg.classList.remove('cnm-prow__msg--err');
-        msg.textContent = 'Готово, в каталоге уже ' + fmt(it.price);
+        msg.textContent = 'Готово, в каталоге уже ' + (sid ? 'размер ' + sid + ' за ' : '') + fmt(v);
       });
     }
   }
@@ -1281,6 +1518,39 @@
     renderPanel();
     openDialog(panel);
   }
+
+  /* старое окно заявки салона в боевой версии: через новый обработчик или скрыто (решение при запуске) */
+  $$('form[data-cnm-callback]').forEach(function (f) {
+    var box = f.parentNode, note = function (t, err) {
+      var n = $('.cnm-legacy-note', box);
+      if (!n) { n = el('<p class="cnm-legacy-note" role="status"></p>'); f.parentNode.insertBefore(n, f.nextSibling); }
+      n.textContent = t; n.classList.toggle('cnm-legacy-note--err', !!err);
+    };
+    if (!SHOP || !ENV.callbackOpen) {
+      f.hidden = true;
+      $$('[data-cnm-callback-legal]', box).forEach(function (x) { x.hidden = true; });
+      note('Позвоните или напишите нам в мессенджер, мы ответим и поможем с заказом.');
+      return;
+    }
+    var key = '';
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = f.elements.name.value.trim(), phone = f.elements.phone.value, consent = f.elements.consent && f.elements.consent.checked;
+      if (!name) { note('Напишите, как к вам обращаться', true); f.elements.name.focus(); return; }
+      if (!Order.phoneOk(phone)) { note('Номер из 11 цифр, например +7 900 000-00-00', true); f.elements.phone.focus(); return; }
+      if (!consent) { note('Нужно согласие на обработку данных', true); f.elements.consent.focus(); return; }
+      if (!key) key = newKey();
+      var btn = f.querySelector('button'); btn.disabled = true;
+      fetch('/api/order.php?t=callback', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key, name: name, phone: phone, consent: true, website: f.elements.website ? f.elements.website.value : '' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          btn.disabled = false;
+          if (j.ok) { note('Заявка принята, номер ' + j.no + '. Мы перезвоним.'); f.reset(); key = ''; return; }
+          note(j.message || 'Не получилось отправить. Позвоните нам', true);
+        }, function () { btn.disabled = false; note('Нет связи с сайтом. Позвоните нам', true); });
+    });
+  });
 
   /* старое окно заявки салона: в демо не отправляем */
   $$('form[data-cnm-demo-form]').forEach(function (f) {

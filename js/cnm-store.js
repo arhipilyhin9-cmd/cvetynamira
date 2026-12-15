@@ -66,7 +66,63 @@
   /* удаление с возвратом: букет помечается и сразу пропадает из каталога, место в списке сохраняется,
      поэтому несколько удалений подряд отменяются независимо; purge убирает его окончательно */
   Store.prototype.live = function () {
-    return this.data.items.filter(function (it) { return !it.removed; });
+    var R = root.CNMRender, d = this.data;
+    return this.data.items.filter(function (it) { return R ? R.isShown(it, d) : !it.removed; });
+  };
+  /* ---------- видимость: свой переключатель товара и сезонная группа, два независимых состояния ---------- */
+  Store.prototype.group = function (gid) {
+    return (this.data.groups || []).filter(function (g) { return g.id === gid; })[0] || null;
+  };
+  /* почему товар не на сайте: self - скрыт сам, group - скрыт группой, sizes - все размеры выключены */
+  Store.prototype.hiddenWhy = function (it) {
+    var why = [];
+    if (it.hidden) why.push('self');
+    var g = it.group && this.group(it.group);
+    if (g && g.hidden) why.push('group');
+    if (it.sizes && !it.sizes.some(function (z) { return !z.off; })) why.push('sizes');
+    return why;
+  };
+  Store.prototype.setHidden = function (id, on) {
+    var it = this.get(id);
+    if (!it) return null;
+    if (on) it.hidden = true; else delete it.hidden;
+    this.fixCategory();
+    this.emit('visibility', it);
+    return it;
+  };
+  Store.prototype.setGroupHidden = function (gid, on) {
+    var g = this.group(gid);
+    if (!g) return null;
+    if (on) g.hidden = true; else delete g.hidden;
+    this.fixCategory();
+    this.emit('visibility', g);
+    return g;
+  };
+  Store.prototype.sizeOf = function (it, sid) {
+    return (it && it.sizes || []).filter(function (z) { return z.id === sid; })[0] || null;
+  };
+  /* цена размера; общая цена товара - наименьшая среди включённых размеров (по ней лента и сортировка) */
+  Store.prototype.syncSizes = function (it) {
+    var on = (it.sizes || []).filter(function (z) { return !z.off; });
+    if (on.length) it.price = Math.min.apply(null, on.map(function (z) { return z.price; }));
+  };
+  Store.prototype.setSizePrice = function (id, sid, value) {
+    var it = this.get(id), z = this.sizeOf(it, sid);
+    var err = this.validatePrice(value);
+    if (!z || err) return err || 'Размер не найден';
+    z.price = this.parsePrice(value);
+    this.syncSizes(it);
+    this.emit('price', it);
+    return '';
+  };
+  Store.prototype.setSizeOff = function (id, sid, off) {
+    var it = this.get(id), z = this.sizeOf(it, sid);
+    if (!z) return null;
+    if (off) z.off = true; else delete z.off;
+    this.syncSizes(it);
+    this.fixCategory();
+    this.emit('visibility', it);
+    return it;
   };
   Store.prototype.fixCategory = function () {
     var cat = this.state.category;
@@ -107,6 +163,7 @@
     var pe = this.validatePrice(item.price);
     if (pe) e.price = pe;
     if (!item.category) e.category = 'Выберите категорию';
+    if (item.group && !this.group(item.group)) e.group = 'Нет такой группы';
     return e;
   };
   Store.prototype.addItem = function (item) {
@@ -124,7 +181,7 @@
     };
     if (item.src) it.src = item.src;
     if (item.photo) { it.photo = item.photo; it.pw = item.pw; if (item.crop) it.crop = item.crop; }
-    ['vkId', 'vkUrl', 'composition'].forEach(function (k) { if (item[k]) it[k] = item[k]; });
+    ['vkId', 'vkUrl', 'composition', 'group'].forEach(function (k) { if (item[k]) it[k] = item[k]; });
     /* новый букет встаёт сразу после заглавного, чтобы его было видно */
     var at = this.data.items.length && this.data.items[0].featured ? 1 : 0;
     this.data.items.splice(at, 0, it);
@@ -138,7 +195,7 @@
 
   Order.blank = function () {
     return {
-      itemId: '', date: '', time: '', address: '',
+      itemId: '', size: '', date: '', time: '', address: '',
       name: '', phone: '', otherRecipient: false, recipientName: '', recipientPhone: '',
       card: '', comment: '', consent: false
     };
@@ -205,7 +262,9 @@
     function add(label, value) { if (value && String(value).trim()) rows.push({ label: label, value: String(value).trim() }); }
     /* "Товар", а не "Букет": в каталоге есть и композиции. Внутренний id в текст не идёт, только номер */
     add('Товар', item && [item.title, item.no ? '№ ' + item.no : ''].filter(Boolean).join(', '));
-    add('Стоимость', item && fmt(item.price));
+    var z = item && o.size ? (item.sizes || []).filter(function (x) { return x.id === o.size; })[0] : null;
+    if (z) add('Размер', z.id);
+    add('Стоимость', item && fmt(z ? z.price : item.price));
     add('Дата', Order.humanDate(o.date));
     add('Время', o.time);
     add('Адрес', o.address);

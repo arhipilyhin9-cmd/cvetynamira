@@ -55,8 +55,17 @@
   /* заглавный товар задаётся в данных (featured), вёрстка от него не зависит */
   function isHero(item) { return !!item.featured; }
 
+  /* размеры (S/M/L): одна карточка, в ленте "от" наименьшей цены среди включённых размеров */
+  function sizesOn(item) { return (item.sizes || []).filter(function (z) { return !z.off; }); }
+  function priceOf(item) {
+    var on = sizesOn(item);
+    if (!item.sizes || !on.length) return +item.price || 0;
+    return on.reduce(function (m, z) { return Math.min(m, +z.price || 0); }, Infinity);
+  }
   function priceHTML(item, data) {
-    return '<span class="cnm-price">' + fmtPrice(item.price, data.currency) + '</span>' +
+    var on = sizesOn(item), from = on.length > 1 && on.some(function (z) { return +z.price !== +on[0].price; });
+    return '<span class="cnm-price">' + (from ? 'от ' : '') + fmtPrice(priceOf(item), data.currency) + '</span>' +
+      (item.priceTbd ? '<span class="cnm-ex">цена уточняется</span>' : '') +
       (data.priceNote ? '<span class="cnm-ex">' + esc(data.priceNote) + '</span>' : '');
   }
 
@@ -81,9 +90,18 @@
       '</div></article>';
   }
 
-  /* позиции, которые видны в каталоге (удалённые в панели скрыты до возврата) */
+  /* видимость: товар скрыт сам (hidden) или его сезонной группой (groups[].hidden); это два независимых состояния.
+     Удалённые в панели скрыты до возврата, товар с выключенными всеми размерами не показывается */
+  function groupHidden(data, gid) {
+    if (!gid) return false;
+    var g = (data.groups || []).filter(function (x) { return x.id === gid; })[0];
+    return !!(g && g.hidden);
+  }
+  function isShown(it, data) {
+    return !it.removed && !it.hidden && !groupHidden(data, it.group) && (!it.sizes || sizesOn(it).length > 0);
+  }
   function liveItems(data) {
-    return data.items.filter(function (it) { return !it.removed; });
+    return data.items.filter(function (it) { return isShown(it, data); });
   }
 
   function toolsHTML(data, state) {
@@ -100,9 +118,11 @@
     if (catBtns.length > 3) catBtns.splice(Math.ceil(catBtns.length / 2), 0, '<span class="cnm-cats__br" aria-hidden="true"></span>');
     catBtns = catBtns.join('');
     var sort = state.sort || '';
+    /* демо-строка и кнопка панели только в демо; в боевой версии (mode: shop) их нет */
+    var demo = (data.mode || 'demo') === 'demo';
     return '<div class="cnm-tools">' +
-      '<p class="cnm-demo"><span>' + esc(data.demoNote) + '</span><span class="cnm-demo__sep" aria-hidden="true"> · </span>' +
-      '<button type="button" class="cnm-link" data-act="panel">Попробовать добавить букет</button></p>' +
+      (demo ? '<p class="cnm-demo"><span>' + esc(data.demoNote) + '</span><span class="cnm-demo__sep" aria-hidden="true"> · </span>' +
+      '<button type="button" class="cnm-link" data-act="panel">Попробовать добавить букет</button></p>' : '') +
       (live.length ? '<div class="cnm-tools__row">' +
       '<nav class="cnm-cats" aria-label="Категории букетов">' + catBtns + '</nav>' +
       '<div class="cnm-sort" role="group" aria-label="Порядок по цене"><span class="cnm-sort__label">Цена</span>' +
@@ -118,10 +138,21 @@
     var items = liveItems(data).filter(function (it) { return inCat(it, cat); });
     if (state.sort === 'asc' || state.sort === 'desc') {
       var k = state.sort === 'asc' ? 1 : -1;
-      items = items.slice().sort(function (a, b) { return k * (a.price - b.price); });
+      items = items.slice().sort(function (a, b) { return k * (priceOf(a) - priceOf(b)); });
     }
     var plain = cat !== 'all' || !!state.sort;
-    return { items: items, plain: plain };
+    /* заглавная: отмеченный товар, а если он скрыт - первый видимый из запасных (heroFallback), иначе лента без заглавной.
+       Данные не меняются: когда заглавная снова видна, лента возвращается к исходной композиции */
+    var heroId = null;
+    if (!plain) {
+      var cand = items.filter(isHero).map(function (it) { return it.id; }).concat(data.heroFallback || []);
+      for (var c = 0; c < cand.length && heroId === null; c++) {
+        for (var j = 0; j < items.length; j++) {
+          if (items[j].id === cand[c]) { heroId = cand[c]; if (j) items = [items[j]].concat(items.slice(0, j), items.slice(j + 1)); break; }
+        }
+      }
+    }
+    return { items: items, plain: plain, heroId: heroId };
   }
 
   /* навигация ленты в духе нумерации страниц издания: 01 / 09, тонкие стрелки, линия прогресса */
@@ -141,7 +172,7 @@
     var v = view(data, state);
     var heroDone = false;
     var cards = v.items.map(function (it, i) {
-      var hero = !v.plain && isHero(it) && i === 0;
+      var hero = !v.plain && it.id === v.heroId && i === 0;
       if (hero) heroDone = true;
       /* сразу грузится заглавная, видимые карточки ленты браузер подгружает сам, следующие - скрипт заранее */
       return cardHTML(it, data, { hero: hero, eager: hero });
@@ -153,7 +184,8 @@
         '<div class="cnm-inner">' + navHTML(v.items.length) + '</div>';
     } else {
       html += '<div class="cnm-inner"><p class="cnm-empty">' +
-        (liveItems(data).length ? 'В этой категории пока нет букетов.' : 'В каталоге пока нет букетов. Добавить новый можно в панели.') + '</p></div>';
+        (liveItems(data).length ? 'В этой категории пока нет букетов.' :
+          (data.mode || 'demo') === 'demo' ? 'В каталоге пока нет букетов. Добавить новый можно в панели.' : 'Каталог скоро пополнится. Пока букет можно заказать по телефону.') + '</p></div>';
     }
     return { html: html, plain: !heroDone, count: v.items.length };
   }
@@ -168,6 +200,7 @@
 
   return {
     esc: esc, fmtPrice: fmtPrice, imgHTML: imgHTML, srcsetOf: srcsetOf, priceHTML: priceHTML, catsOf: catsOf, inCat: inCat,
+    sizesOn: sizesOn, priceOf: priceOf, groupHidden: groupHidden, isShown: isShown,
     cardHTML: cardHTML, toolsHTML: toolsHTML, liveItems: liveItems, isHero: isHero, navHTML: navHTML, view: view, gridHTML: gridHTML, sectionInnerHTML: sectionInnerHTML
   };
 });
