@@ -39,9 +39,8 @@
   --cnm-font-display: PoiretOne, serif;
   --cnm-font-msg: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --cnm-ease: cubic-bezier(.2, .7, .2, 1);
-  /* стена и подставка снимка "101 роза" по высоте кадра (снято с левого края фото) */
-  --cnm-hero-wall: linear-gradient(to bottom, #E7E8E6 0%, #EAECEA 15%, #EBEBE9 22%, #E8E7E3 32%, #E7E5E0 42%, #E6E6E1 50%, #E5E5E2 60%, #E2E2E0 70%, #DDDDDB 80%, #D8DAD7 87.5%, #EEE9E1 88.6%, #F6F0E8 90%, #FBF4EC 95%, #FBF6ED 100%);
-  --cnm-hero-wall-r: linear-gradient(to bottom, #E2E7E5 0%, #E1E6E4 10%, #DDE0DF 20%, #DFDFDB 35%, #DFE0DD 50%, #DFE0DD 65%, #DDDEDB 72%, #D9D9D7 80%, #D3D6D4 85%, #CDCFCE 90%, #C4C8C7 95%, #C2C4C2 100%);
+  /* подложка счётчика и стрелок поверх фото в открытой карточке */
+  --cnm-paper-86: rgba(238, 239, 237, .86);
 }
 .cnm {
   background: var(--cnm-bg);
@@ -49,9 +48,14 @@
   font-family: var(--cnm-font-ui);
   padding: 18px 0 44px;
   scroll-margin-top: 58px;
+  /* поля страницы и ширина карточки ленты: телефон - букет почти во всю ширину, справа выглядывает следующий */
+  --cnm-pad: 12px;
+  --cnm-gap: 12px;
+  --cnm-edge: max(var(--cnm-pad), calc((100% - 1240px) / 2 + var(--cnm-pad)));
+  --cnm-cw: calc(100% - 36px);
 }
 .cnm *, .cnm-dialog * { box-sizing: border-box; }
-.cnm-inner { max-width: 1240px; margin: 0 auto; padding: 0 12px; }
+.cnm-inner { max-width: 1240px; margin: 0 auto; padding: 0 var(--cnm-pad); }
 
 .cnm-title {
   font-family: var(--cnm-font-display);
@@ -63,19 +67,63 @@
   margin: 0 0 16px;
 }
 
-/* ---------- сетка ---------- */
-.cnm-grid {
-  display: grid;
-  /* две колонки на телефоне, одна при крупном системном шрифте */
-  font-size: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6em), 1fr));
-  gap: 30px 12px;
-  align-items: start;
+/* ---------- лента одной коллекции ---------- */
+.cnm-grid { display: block; }
+.cnm-rail { position: relative; margin-top: 18px; }
+.cnm-track {
+  display: flex;
+  align-items: stretch;
+  gap: var(--cnm-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--cnm-edge);
+  padding: 4px var(--cnm-edge) 6px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
-.cnm-card--hero, .cnm-tools, .cnm-empty { grid-column: 1 / -1; }
-.cnm-grid > * { min-width: 0; }
+.cnm-track::-webkit-scrollbar { display: none; }
+.cnm-track:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: -2px; }
+.cnm-track > .cnm-card { flex: 0 0 var(--cnm-cw); height: auto; scroll-snap-align: start; }
+/* перетаскивание мышью: без притяжения, пока кнопка зажата */
+.cnm-track.is-drag { scroll-snap-type: none; cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.cnm-track.is-drag .cnm-card__photo { cursor: grabbing; }
+/* у букета, который только выглядывает, видна одна фотография, подпись появляется вместе с ним */
+.cnm-track.is-live > .cnm-card:not(.cnm-card--hero) .cnm-card__body { transition: opacity .35s var(--cnm-ease), visibility 0s; }
+.cnm-track.is-live > .cnm-card:not(.is-in):not(.cnm-card--hero) .cnm-card__body { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
 .cnm-card > *, .cnm-card__body > * { min-width: 0; max-width: 100%; }
-.cnm-grid.cnm-grid--one { grid-template-columns: minmax(0, 1fr); }
+
+/* навигация: номер как у страниц издания, тонкие стрелки, линия прогресса */
+.cnm-rnav { display: flex; align-items: center; gap: 6px 14px; margin-top: 12px; }
+.cnm-rnav[hidden] { display: none; }
+.cnm-rnav__count { margin: 0 6px 0 0; font: 15px/1 var(--cnm-font-ui); letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--cnm-ink); }
+.cnm-rnav__sep, [data-rnav-total] { color: var(--cnm-ink-soft); }
+.cnm-rnav__line { position: relative; flex: 1; height: 1px; background: var(--cnm-line); overflow: hidden; }
+.cnm-rnav__line span { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cnm-ink-60); transition: width .35s var(--cnm-ease); }
+.cnm-rnav__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--cnm-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cnm-rnav__btn--prev svg { transform: scaleX(-1); }
+.cnm-rnav__btn:disabled { color: var(--cnm-ink-35); cursor: default; }
+.cnm-rnav__btn:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .cnm-rnav__btn:not(:disabled):hover svg { transform: translateX(3px); }
+  .cnm-rnav__btn--prev:not(:disabled):hover svg { transform: scaleX(-1) translateX(3px); }
+  .cnm-rnav__btn svg { transition: transform .25s var(--cnm-ease); }
+}
 
 /* ---------- карточка ---------- */
 .cnm-card { display: flex; flex-direction: column; min-width: 0; height: 100%; }
@@ -91,6 +139,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.cnm-card__photo picture { display: block; width: 100%; height: 100%; }
 .cnm-card__photo img {
   display: block;
   width: 100%;
@@ -113,8 +162,6 @@
 }
 .cnm-card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 8px; font-size: 17px; line-height: 1.35; }
 .cnm-price { white-space: nowrap; }
-/* фото для примера: спокойная строка под ценой, без плашек на фото */
-.cnm-card__note { margin: -6px 0 10px; font-size: 12px; line-height: 1.35; letter-spacing: .02em; color: var(--cnm-ink-soft); }
 .cnm-ex { font-size: 12px; color: var(--cnm-ink-soft); letter-spacing: .02em; }
 
 /* лёгкое действие обычной карточки */
@@ -199,49 +246,25 @@
 .cnm-btn--wide { width: 100%; }
 
 /* ---------- заглавная позиция ---------- */
-.cnm-card--hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
-  margin: 0 -12px;
-  background: var(--cnm-paper);
-}
-.cnm-card--hero .cnm-card__photo { grid-area: 1 / 1 / 2 / 3; cursor: pointer; }
-.cnm-card--hero .cnm-card__photo img {
-  -webkit-mask-image: linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
-  mask-image: linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
-}
-.cnm-card--hero .cnm-card__body {
-  grid-area: 2 / 1 / 3 / 3;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 6px 16px 18px;
-}
+/* телефон и планшет: первая в ленте, фото как можно крупнее, название под фото шрифтом салона, на фото ничего не пишем */
 .cnm-card--hero .cnm-card__photo { position: relative; }
-.cnm-hero-type {
-  position: absolute;
-  left: 5.5%;
-  bottom: 16.5%;
+.cnm-card--hero .cnm-card__title {
   font-family: var(--cnm-font-display);
-  line-height: .86;
-  color: var(--cnm-ink);
-  text-align: left;
-  white-space: nowrap;
-  pointer-events: none;
+  font-size: clamp(27px, 7.6vw, 34px);
+  line-height: 1.08;
+  margin: 2px 0 4px;
+  -webkit-hyphens: manual;
+  hyphens: manual;
 }
-.cnm-hero-num { display: block; font-size: clamp(66px, 20vw, 150px); letter-spacing: -.02em; }
-.cnm-hero-word { display: block; font-size: clamp(30px, 9vw, 64px); margin-top: .2em; padding-left: .06em; }
-.cnm-card--hero .cnm-card__price { margin: 0; font-size: 21px; }
-.cnm-card__meta { display: flex; flex-direction: column; gap: 2px; }
-.cnm-card--hero .cnm-card__note { margin: 0; }
-.cnm-card--hero .cnm-card__order { margin: 0 0 0 auto; }
+/* планшет: в ленте две карточки, название заглавной в две строки, а не в три */
+@media (min-width: 700px) { .cnm-card--hero .cnm-card__title { font-size: 27px; } }
+.cnm-card--hero .cnm-card__price { font-size: 19px; }
+/* фирменная кнопка заглавной той же высоты, что "Заказать" у соседей: кнопки ленты на одной линии */
+.cnm-card--hero .cnm-card__order { margin-top: auto; height: 44px; min-width: 0; font-size: 15px; }
+.cnm-card--hero .cnm-card__order span { padding: 0 18px; }
 
 /* ---------- категории, демо-пометка ---------- */
-.cnm-tools { display: flex; flex-direction: column; gap: 6px; margin: -6px 0 -10px; }
+.cnm-tools { display: flex; flex-direction: column; gap: 6px; }
 .cnm-demo { margin: 0; font-size: 13px; line-height: 1.55; color: var(--cnm-ink-soft); }
 .cnm-demo__sep { display: none; }
 .cnm-demo .cnm-link { display: block; font-size: 15px; min-height: 44px; padding: 11px 0; margin: -9px 0 -8px; }
@@ -277,6 +300,12 @@
   border-bottom: 1px solid var(--cnm-line);
 }
 .cnm-cats { display: flex; flex-wrap: wrap; gap: 0 2px; margin: 0 -8px; }
+/* телефон: два ряда категорий одинаковой длины, перенос задан в разметке после первой половины */
+.cnm-cats__br { display: none; }
+@media (max-width: 699px) {
+  .cnm-cats { flex: 1 0 100%; }
+  .cnm-cats__br { display: block; flex: 0 0 100%; height: 0; }
+}
 /* поле нажатия шире слова, видимое подчёркивание по слову */
 .cnm .cnm-cats > button { padding: 0 8px; min-width: 44px; }
 .cnm .cnm-cats > button::after { left: 8px; right: 8px; }
@@ -312,7 +341,7 @@
 .cnm-sort button { font-size: 14px; }
 .cnm-sort__label { white-space: nowrap; }
 
-.cnm-delivery { margin: 34px 0 0; text-align: center; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-delivery { margin: 30px 0 0; text-align: center; font-size: 14px; color: var(--cnm-ink-soft); }
 .cnm-empty { margin: 30px 0; font-size: 16px; }
 .cnm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
 
@@ -325,27 +354,29 @@
 
 /* ---------- планшет и ПК ---------- */
 @media (min-width: 700px) {
-  .cnm { padding: 44px 0 64px; scroll-margin-top: 58px; }
-  .cnm-inner { padding: 0 28px; }
+  .cnm { padding: 44px 0 64px; scroll-margin-top: 58px; --cnm-pad: 28px; --cnm-gap: 22px; --cnm-cw: calc((100% - 22px - 60px) / 2); }
   .cnm-title { font-size: 72px; margin-bottom: 22px; }
-  .cnm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 22px; }
-  .cnm-card--hero { grid-column: span 2; grid-row: span 2; margin: 0; }
-  .cnm-tools { order: -1; margin: 0 0 -16px; flex-direction: column-reverse; gap: 6px; }
+  .cnm-tools { flex-direction: column-reverse; gap: 6px; }
   .cnm-tools__row { border-top: 0; }
   .cnm-demo { text-align: center; }
-  .cnm-hero-num { font-size: clamp(80px, 9vw, 132px); }
-  .cnm-hero-word { font-size: clamp(34px, 3.6vw, 52px); }
-  .cnm-hero-type { left: 6%; bottom: 15%; }
-  .cnm-card--hero { align-self: start; height: auto; grid-template-rows: auto auto; }
-  .cnm-card--hero .cnm-card__body { padding: 18px 34px 22px; }
-  .cnm-card--hero .cnm-card__price { font-size: 24px; }
-  .cnm-card--hero .cnm-btn { height: 56px; min-width: 200px; }
+  .cnm-rail { margin-top: 26px; }
+  .cnm-rnav { margin-top: 18px; }
+}
+/* телефон горизонтально и низкие окна: карточка не выше экрана */
+@media (orientation: landscape) and (max-height: 560px) {
+  .cnm { --cnm-cw: min(calc((100% - 22px - 60px) / 2), calc((100svh - 150px) * .8)); }
 }
 @media (min-width: 1000px) {
-  .cnm { scroll-margin-top: 59px; padding-top: 30px; }
-  .cnm-inner { padding: 0 40px; }
+  .cnm {
+    scroll-margin-top: 59px;
+    padding-top: 30px;
+    --cnm-pad: 40px;
+    --cnm-gap: 28px;
+    --cnm-cw: calc((100% - 2 * 28px - 60px) / 3);
+    /* высота разворота: на 1440x900 и 1366x768 под ним видна лента */
+    --cnm-hero-h: clamp(360px, calc(100vh - 480px), 560px);
+  }
   .cnm-title { font-size: 84px; margin-bottom: 8px; }
-  .cnm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 28px; }
   .cnm-card__title { font-size: 17px; }
   /* управление каталогом одной строкой: категории, демо-пометка с входом в панель, порядок по цене */
   .cnm-tools {
@@ -353,57 +384,65 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 28px;
-    margin: 0 0 -18px;
     border-bottom: 1px solid var(--cnm-line);
   }
   .cnm-tools__row { display: contents; }
   .cnm-cats { grid-area: 1 / 1; }
   .cnm-demo { grid-area: 1 / 2; text-align: center; line-height: 1.4; }
   .cnm-sort { grid-area: 1 / 3; }
-  /* заглавная во всю ширину сетки, высота по экрану: при входе на #catalog
-     видны букет, название, цена и "Заказать"; остальные 8 позиций - два ровных ряда.
-     Фото прижато вправо, слева продолжается стена снимка (тон снят с края фото). */
-  .cnm-card--hero {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    grid-template-columns: minmax(0, 1fr) auto 13%;
+  .cnm-rail { margin-top: 24px; }
+  /* заглавная - журнальный разворот над лентой: слева спокойное поле с названием, ценой и кнопкой, справа крупное фото.
+     В ленте она первая по порядку, но стоит отдельно и не листается. Граница поля и фото - ровный край, без растушёвки. */
+  .cnm-rail--hero { padding-top: calc(var(--cnm-hero-h) + 28px); }
+  .cnm-rail--hero .cnm-card--hero {
+    position: absolute;
+    top: 0;
+    left: var(--cnm-edge);
+    right: var(--cnm-edge);
+    height: var(--cnm-hero-h);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 100%;
-    height: clamp(460px, calc(100vh - 282px), 640px);
-    background: var(--cnm-hero-wall-r) right / calc(13% + 40px) 100% no-repeat, var(--cnm-hero-wall);
+    scroll-snap-align: none;
+    background: var(--cnm-paper);
   }
-  .cnm-card--hero .cnm-card__photo {
-    grid-area: 1 / 2 / 2 / 3;
-    position: static;
+  .cnm-rail--hero .cnm-card--hero .cnm-card__photo {
+    grid-area: 1 / 2;
     width: auto;
     height: 100%;
-    aspect-ratio: 4 / 5;
-    background: transparent;
-    overflow: visible;
+    aspect-ratio: var(--cnm-hero-ar, 4 / 5);
+    max-width: 62vw;
   }
-  .cnm-card--hero .cnm-card__photo:hover img { transform: none; }
-  .cnm-card--hero .cnm-card__photo img {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, var(--cnm-black) 5%, var(--cnm-black) 95%, transparent 100%), linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent 0, var(--cnm-black) 5%, var(--cnm-black) 95%, transparent 100%), linear-gradient(to bottom, var(--cnm-black) 92%, transparent 100%);
-    mask-composite: intersect;
+  .cnm-rail--hero .cnm-card--hero .cnm-card__body {
+    grid-area: 1 / 1;
+    justify-content: center;
+    gap: 0;
+    padding: 0 clamp(36px, 6%, 88px);
   }
-  .cnm-card--hero .cnm-hero-type { left: 6.5%; bottom: calc(13% + 162px); }
-  .cnm-hero-num { font-size: clamp(100px, 13vh, 150px); }
-  .cnm-hero-word { font-size: clamp(38px, 4.8vh, 56px); }
-  .cnm-card--hero .cnm-card__body {
-    position: absolute;
-    grid-area: 1 / 1 / 2 / -1;
-    left: 6.5%;
-    bottom: 13%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-    padding: 0;
+  .cnm-rail--hero .cnm-card--hero .cnm-card__title {
+    font-size: clamp(42px, 3.9vw, 62px);
+    line-height: 1.06;
+    max-width: 12em;
+    margin: 0 0 22px;
+    text-wrap: balance;
   }
-  .cnm-card--hero .cnm-card__price { font-size: 26px; }
-  .cnm-card--hero .cnm-card__note { font-size: 13px; }
-  .cnm-card--hero .cnm-card__order { margin: 0; }
-  .cnm-card--hero .cnm-btn { height: 54px; min-width: 190px; }
+  .cnm-rail--hero .cnm-card--hero .cnm-card__price { font-size: 26px; margin: 0 0 26px; }
+  .cnm-rail--hero .cnm-card--hero .cnm-card__order { margin: 0; height: 54px; min-width: 190px; font-size: 17px; }
+  .cnm-rail--hero .cnm-card--hero .cnm-card__order span { padding: 0 26px; }
+}
+@media (min-width: 1280px) {
+  .cnm { --cnm-cw: calc((100% - 4 * 28px - 56px) / 4); }
+}
+/* ПК: лента не уходит за край контейнера, левый и правый край совпадают с заглавной и навигацией.
+   Поле 4 px внутри прокрутки - для рамки фокуса, на выравнивание не влияет. */
+@media (min-width: 1000px) {
+  .cnm { --cnm-cw: calc((100% - 3 * 28px - 56px) / 3); }
+  .cnm-rail { max-width: 1240px; margin-left: auto; margin-right: auto; padding-left: var(--cnm-pad); padding-right: var(--cnm-pad); --cnm-edge: 4px; }
+  .cnm-rail .cnm-track { margin: 0 -4px; }
+  .cnm-rail--hero .cnm-card--hero { left: var(--cnm-pad); right: var(--cnm-pad); }
+}
+@media (min-width: 1280px) {
+  .cnm { --cnm-cw: calc((100% - 4 * 28px - 56px) / 4); }
 }
 
 /* ---------- окна ---------- */
@@ -477,13 +516,67 @@ html.cnm-lock { overflow: clip; }
 .cnm-bar .cnm-back + .cnm-bar__t { margin-right: auto; }
 
 /* открытая карточка */
-.cnm-detail__photo { background: var(--cnm-paper); aspect-ratio: 4 / 5; }
+.cnm-detail__photo { position: relative; background: var(--cnm-paper); aspect-ratio: 4 / 5; }
 .cnm-detail__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* до трёх фото: листаются пальцем, на ПК стрелками и клавиатурой, маленький счётчик в углу */
+.cnm-gal {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cnm-gal::-webkit-scrollbar { display: none; }
+.cnm-gal:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: -2px; }
+.cnm-gal__slide { flex: 0 0 100%; height: 100%; scroll-snap-align: start; }
+.cnm-gal__count {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 4px 8px;
+  font: 13px/1.2 var(--cnm-font-ui);
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cnm-ink);
+  background: var(--cnm-paper-86);
+  pointer-events: none;
+}
+.cnm-gal__btn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  background: var(--cnm-paper-86);
+  color: var(--cnm-ink);
+  cursor: pointer;
+}
+.cnm-gal__btn--prev { right: auto; left: 8px; }
+.cnm-gal__btn--prev svg { transform: scaleX(-1); }
+.cnm-gal__btn:disabled { visibility: hidden; }
+.cnm-gal__btn:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .cnm-gal__btn { display: inline-flex; }
+}
+.cnm-detail__no { margin: 0; font-size: 13px; letter-spacing: .08em; color: var(--cnm-ink-soft); font-variant-numeric: tabular-nums; }
+.cnm-detail__comp { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--cnm-ink); max-width: 34em; }
+.cnm-detail__label { display: block; margin-bottom: 2px; font-size: 13px; color: var(--cnm-ink-soft); }
 .cnm-detail__info { padding: 20px 20px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .cnm-detail__title { margin: 0; font-family: var(--cnm-font-display); font-weight: 400; font-size: 44px; line-height: 1.05; }
 .cnm-detail__price { margin: 4px 0 0; display: flex; align-items: baseline; gap: 10px; font-size: 22px; }
 .cnm-detail__price .cnm-ex { font-size: 13px; }
-.cnm-detail__note, .cnm-detail__cat, .cnm-detail__delivery { margin: 0; font-size: 14px; color: var(--cnm-ink-soft); }
+.cnm-detail__note, .cnm-detail__delivery { margin: 0; font-size: 14px; color: var(--cnm-ink-soft); }
 .cnm-detail__info .cnm-btn { margin: 14px 0 4px; }
 
 /* формы окна */
@@ -633,6 +726,9 @@ html.cnm-lock { overflow: clip; }
 .cnm-add__preview { order: -1; }
 .cnm-add__preview .cnm-card { width: 56%; max-width: 240px; margin: 0 auto; }
 .cnm-add__preview .cnm-label { text-align: center; color: var(--cnm-ink-soft); font-size: 13px; }
+.cnm-add__fix { display: flex; justify-content: center; margin-top: 6px; }
+.cnm-add__fix:empty { display: none; }
+.cnm-add__fix .cnm-pseudo { min-height: 44px; }
 .cnm-card--preview .cnm-card__photo { cursor: default; display: flex; align-items: center; justify-content: center; }
 .cnm-card--preview .cnm-order { pointer-events: none; }
 /* в предпросмотре кнопка только показывает вид карточки и не нажимается */
@@ -715,13 +811,88 @@ html.cnm-lock { overflow: clip; }
   .cnm-owner__title { font-size: 48px; }
 }
 
+/* ---------- редактор фото: экран внутри панели ---------- */
+.cnm-scroll[hidden] { display: none; }
+.cnm-ed__body { gap: 12px; }
+.cnm-ed__stage { display: flex; justify-content: center; }
+.cnm-ed__frame {
+  position: relative;
+  width: max(min(100%, 200px), min(100%, 420px, calc((100dvh - 390px) * .8)));
+  aspect-ratio: 4 / 5;
+  background: var(--cnm-paper);
+  box-shadow: 0 0 0 1px var(--cnm-line);
+  overflow: hidden;
+  /* в рамке пальцы двигают фото, вне рамки панель прокручивается как обычно */
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.cnm-ed__frame.is-grab { cursor: grabbing; }
+.cnm-ed__frame:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: 3px; }
+.cnm-dialog .cnm-ed__img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; pointer-events: none; -webkit-user-drag: none; }
+.cnm-ed__side { display: flex; flex-direction: column; gap: 10px; }
+.cnm-ed__hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--cnm-ink-soft); text-align: center; }
+.cnm-ed__zoom { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 420px; margin: 0 auto; }
+.cnm-ed__z {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cnm-ink);
+  cursor: pointer;
+}
+.cnm-ed__z:disabled { color: var(--cnm-ink-35); cursor: default; }
+.cnm-ed__z:focus-visible { outline: 2px solid var(--cnm-ink); outline-offset: -2px; }
+.cnm-ed__range { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--cnm-ink); cursor: pointer; }
+.cnm-ed__fits { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; }
+.cnm-ed__fits .cnm-order { margin: 0; }
+.cnm-ed__fits .cnm-order[aria-pressed="true"] { background: var(--cnm-ink); color: var(--cnm-white); border-color: var(--cnm-ink); }
+.cnm-ed__more .cnm-pseudo { min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px; }
+.cnm-ed__more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin: -4px 0 0; }
+.cnm-ed__file { position: relative; cursor: pointer; }
+.cnm-dialog .cnm-ed__file input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cnm-ed__file:focus-within { outline: 2px solid var(--cnm-ink); outline-offset: 2px; }
+.cnm-ed .cnm-err { margin: 0; text-align: center; }
+.cnm-ed__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; padding-top: 4px; }
+.cnm-ed__actions .cnm-btn { min-width: 170px; }
+.cnm-ed__actions .cnm-btn[aria-busy="true"] { opacity: .7; }
+.cnm-ed__actions .cnm-order { margin: 0; min-height: 52px; padding: 0 26px; }
+.cnm-prow__fix { margin-top: 8px; min-height: 40px; }
+/* телефон горизонтально: рамка слева, управление справа */
+@media (orientation: landscape) and (max-height: 560px) {
+  .cnm-ed__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 22px; }
+  .cnm-ed__frame { width: max(140px, calc((100dvh - 150px) * .8)); }
+  .cnm-ed__fits, .cnm-ed__actions, .cnm-ed__more { justify-content: flex-start; }
+  .cnm-ed__hint, .cnm-ed .cnm-err { text-align: left; }
+}
+/* ПК: рамка и управление рядом */
+@media (min-width: 700px) and (min-height: 561px) {
+  .cnm-ed__body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 32px; padding: 24px 32px 32px; }
+  .cnm-ed__frame { width: min(340px, calc((100dvh - 190px) * .8)); }
+  .cnm-ed__side { gap: 14px; }
+  .cnm-ed__fits, .cnm-ed__actions, .cnm-ed__more { justify-content: flex-start; }
+  .cnm-ed__more { margin: 0 0 0 -6px; }
+  .cnm-ed__hint, .cnm-ed .cnm-err { text-align: left; }
+  .cnm-ed__actions .cnm-btn { min-width: 150px; }
+  .cnm-ed__actions .cnm-order { padding: 0 22px; }
+  .cnm-ed__zoom { margin: 0; }
+}
+
 /* фото открывается из карточки: анимируется только оно */
 ::view-transition-group(cnm-photo) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 ::view-transition-old(cnm-photo), ::view-transition-new(cnm-photo) { animation-duration: 340ms; height: 100%; object-fit: cover; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cnm-card__photo img, .cnm-order, .cnm-btn, .cnm-btn::before, .cnm-btn::after, .cnm-cats button::after { transition: none; }
+  .cnm-card__photo img, .cnm-order, .cnm-btn, .cnm-btn::before, .cnm-btn::after, .cnm-cats button::after,
+  .cnm-track.is-live > .cnm-card .cnm-card__body, .cnm-rnav__line span, .cnm-rnav__btn svg { transition: none !important; }
   .cnm-card--new .cnm-card__photo { animation: none; outline: 2px solid var(--cnm-ink); outline-offset: 4px; }
 }
 
@@ -765,10 +936,25 @@ html.cnm-lazybg .bg_4:not(.cnm-bg-in), html.cnm-lazybg .bg_5:not(.cnm-bg-in) {
   .title_home_page { font-size: 64px; }
   .slogan { font-size: 22px; }
 }
+/* шапка салона полупрозрачная (серый 53% поверх видео обложки). Когда обложка ушла из-под шапки, под тот же серый
+   кладём кадр того же видео (постер уже загружен), выровненный как видео на обложке: вид шапки прежний, текст каталога
+   и других секций сквозь неё не читается. Пока постер грузится - близкий к нему цвет. */
+html.cnm-hdr-solid .header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(155, 155, 155, .525), rgba(155, 155, 155, .525)),
+    url(../video/flower-shop-poster.jpg?v=4) 50% calc((100vh - max(56.25vw, 100vh)) / 2) / max(100vw, 177.78vh) max(56.25vw, 100vh) no-repeat,
+    rgb(145, 175, 152);
+}
 .contacts .social a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 .contacts .social img { margin: 0; }
 .header .menu-btn { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .header .menu-btn:focus-visible ~ .menu-icon { outline: 2px solid var(--cnm-white); outline-offset: -6px; }
+@media (min-width: 1170px) { .header .menu-btn { display: none; } }
 @media (max-width: 1169px) {
   .header .menu { visibility: hidden; transition: max-height .2s ease-out, visibility 0s linear .2s; }
   .header .menu-btn:checked ~ .menu { visibility: visible; transition: max-height .2s ease-out; }
