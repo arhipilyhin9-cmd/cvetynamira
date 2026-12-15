@@ -1,106 +1,1312 @@
 {
-  "version": 1,
-  "currency": "₽",
-  "priceNote": "пример",
-  "demoNote": "Демо · Фотографии, ассортимент и цены для примера",
-  "delivery": "Бесплатная доставка до 40 км",
-  "categories": [
-    {
-      "id": "roses",
-      "title": "Розы"
-    },
-    {
-      "id": "mixed",
-      "title": "Сборные"
-    },
-    {
-      "id": "box",
-      "title": "В коробке"
-    }
-  ],
-  "items": [
-    {
-      "id": "roses-101",
-      "title": "101 роза",
-      "price": 16900,
-      "category": "roses",
-      "featured": true,
-      "photo": "img/catalog/roses-101-pink",
-      "alt": "Букет из 101 розовой розы с зелёной лентой",
-      "photoNote": "Фото для примера"
-    },
-    {
-      "id": "roses-50",
-      "title": "50 роз",
-      "price": 8900,
-      "category": "roses",
-      "photo": "img/catalog/roses-50-red",
-      "alt": "Букет красных роз в белой упаковке с красной лентой",
-      "photoNote": "Фото для примера"
-    },
-    {
-      "id": "roses-500",
-      "title": "500 роз",
-      "price": 69000,
-      "category": "roses",
-      "photo": "img/catalog/roses-500-red",
-      "alt": "Плотный массив красных роз в чёрной упаковке, крупный план",
-      "photoNote": "Фото для примера"
-    },
-    {
-      "id": "spray-roses",
-      "title": "Кустовые розы",
-      "price": 5200,
-      "category": "roses",
-      "photo": "img/catalog/spray-roses-mix",
-      "alt": "Разноцветные кустовые розы в голубой упаковке"
-    },
-    {
-      "id": "roses-hydrangea",
-      "title": "Розы с гортензией",
-      "price": 7400,
-      "category": "mixed",
-      "photo": "img/catalog/white-roses-hydrangea",
-      "alt": "Светлые розы и сиреневая гортензия в белой упаковке"
-    },
-    {
-      "id": "chrysanthemum",
-      "title": "Сборный с хризантемами",
-      "price": 4800,
-      "category": "mixed",
-      "photo": "img/catalog/chrysanthemum-mix",
-      "alt": "Сборный букет с зелёными хризантемами в чёрной упаковке"
-    },
-    {
-      "id": "sunflower",
-      "title": "Сборный с подсолнухом",
-      "price": 5600,
-      "category": "mixed",
-      "photo": "img/catalog/sunflower-mix",
-      "alt": "Сборный букет с подсолнухом и розами в бежевой упаковке"
-    },
-    {
-      "id": "hatbox",
-      "title": "Коробка с розами и гортензией",
-      "price": 6900,
-      "category": "box",
-      "photo": "img/catalog/hatbox-spray-roses",
-      "alt": "Кустовые розы и синяя гортензия в бежевой шляпной коробке"
-    },
-    {
-      "id": "alstroemeria",
-      "title": "Розы с альстромерией",
-      "price": 5300,
-      "category": "mixed",
-      "photo": "img/catalog/white-roses-alstroemeria",
-      "alt": "Светлые розы, альстромерия и лимониум в бежевой упаковке"
-    }
-  ],
-  "panelSample": {
-    "title": "Розовые розы",
-    "price": 8900,
-    "category": "roses",
-    "photo": "img/catalog/pink-roses-sample",
-    "alt": "Розовые розы в перламутровой упаковке"
+ "version": 2,
+ "currency": "₽",
+ "demoNote": "Подборка клиентки из ВКонтакте. Цены из ВК, ожидают подтверждения.",
+ "delivery": "Бесплатная доставка до 40 км",
+ "categories": [
+  {
+   "id": "newyear",
+   "title": "Новогодние"
+  },
+  {
+   "id": "bouquets",
+   "title": "Букеты"
+  },
+  {
+   "id": "roses",
+   "title": "Розы"
+  },
+  {
+   "id": "compositions",
+   "title": "Композиции"
+  },
+  {
+   "id": "wedding",
+   "title": "Свадебные"
   }
+ ],
+ "groups": [
+  {
+   "id": "newyear",
+   "title": "Новогодние"
+  },
+  {
+   "id": "school",
+   "title": "Школьные"
+  },
+  {
+   "id": "tulips",
+   "title": "Тюльпаны"
+  },
+  {
+   "id": "mimosa",
+   "title": "Мимоза"
+  }
+ ],
+ "heroFallback": [
+  "vk-4766583",
+  "vk-12332987"
+ ],
+ "items": [
+  {
+   "id": "vk-4766580",
+   "no": 30,
+   "vkId": 4766580,
+   "vkUrl": "https://vk.com/market/product/novogodnyaya-kompozitsia-v-shlyapnom-korobe-60597609-4766580",
+   "title": "Новогодняя композиция в красном коробе",
+   "price": 2790,
+   "vkPrice": 4900,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "sizes": [
+    {
+     "id": "S",
+     "price": 2790
+    },
+    {
+     "id": "M",
+     "price": 3190
+    },
+    {
+     "id": "L",
+     "price": 4790
+    }
+   ],
+   "photo": "img/catalog/vk/4766580-1",
+   "pw": 1052,
+   "crop": [
+    0.012,
+    0.0,
+    0.9759
+   ],
+   "alt": "Новогодняя композиция в красном шляпном коробе с хвоей, белыми орхидеями, хлопком и красными шарами",
+   "more": [
+    {
+     "photo": "img/catalog/vk/4766580-2",
+     "pw": 956
+    }
+   ],
+   "featured": true,
+   "hero": {
+    "photo": "img/catalog/vk/4766580-1-hero",
+    "pw": 1080,
+    "ar": 1
+   }
+  },
+  {
+   "id": "vk-4766583",
+   "no": 31,
+   "vkId": 4766583,
+   "vkUrl": "https://vk.com/market/product/nezhnaya-novogodnyaya-kompozitsia-v-shlyapnom-korobe-60597609-4766583",
+   "title": "Нежная новогодняя композиция в белом коробе",
+   "price": 2790,
+   "vkPrice": 3190,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "sizes": [
+    {
+     "id": "S",
+     "price": 2790
+    },
+    {
+     "id": "M",
+     "price": 3190
+    },
+    {
+     "id": "L",
+     "price": 4790
+    }
+   ],
+   "photo": "img/catalog/vk/4766583-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0165,
+    1.0
+   ],
+   "alt": "Новогодняя композиция в белом шляпном коробе с хвоей, белыми орхидеями, шишками и хлопком",
+   "more": [
+    {
+     "photo": "img/catalog/vk/4766583-2",
+     "pw": 1080
+    }
+   ],
+   "hero": {
+    "photo": "img/catalog/vk/4766583-1-hero",
+    "pw": 1080,
+    "ar": 1
+   }
+  },
+  {
+   "id": "vk-4772434",
+   "no": 32,
+   "vkId": 4772434,
+   "vkUrl": "https://vk.com/market/product/rozhdestvenskaya-kompozitsia-60597609-4772434",
+   "title": "Рождественская композиция со свечой",
+   "price": 2960,
+   "vkPrice": 2960,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "composition": "Оазис, живой нобилис, ароматическая свеча \"ваниль\", декоративные игрушки",
+   "photo": "img/catalog/vk/4772434-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Рождественская композиция с нобилисом, белой свечой и красными шарами",
+   "more": [
+    {
+     "photo": "img/catalog/vk/4772434-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-9592516",
+   "no": 38,
+   "vkId": 9592516,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-l-v-korobe-s-lapnikom-pikhty-60597609-9592516",
+   "title": "Композиция L с пихтой и орхидеями",
+   "price": 3700,
+   "vkPrice": 3700,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "composition": "Коробка, оазис, пихта нобилис, аспарагус, орхидея цимбидиум, серебряный декор, матовая плёнка",
+   "photo": "img/catalog/vk/9592516-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Новогодняя композиция в розовом коробе с пихтой, белыми орхидеями и серебряным декором",
+   "note": "Размер L. По желанию можно добавить свечи и цветы.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/9592516-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/9592516-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-12332987",
+   "no": 6,
+   "vkId": 12332987,
+   "vkUrl": "https://vk.com/market/product/25-roz-60597609-12332987",
+   "title": "25 роз Explorer, 90 см",
+   "price": 6900,
+   "vkPrice": 6900,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Роза Explorer высотой 90 см, атласная лента",
+   "photo": "img/catalog/vk/12332987-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Букет тёмно-красных роз на длинных стеблях",
+   "note": "На фото букет из 35 роз, его цена в ВК 10 700 ₽. Предварительный заказ.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/12332987-2",
+     "pw": 852
+    }
+   ],
+   "hero": {
+    "photo": "img/catalog/vk/12332987-1-hero",
+    "pw": 1080,
+    "ar": 1
+   }
+  },
+  {
+   "id": "vk-4347537",
+   "no": 41,
+   "vkId": 4347537,
+   "vkUrl": "https://vk.com/market/product/101-roza-60597609-4347537",
+   "title": "101 роза Кения, 50 см",
+   "price": 12120,
+   "vkPrice": 12120,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Роза Кения 50 см",
+   "photo": "img/catalog/vk/4347537-1",
+   "pw": 748,
+   "crop": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "alt": "Круглый букет из 101 розовой розы"
+  },
+  {
+   "id": "vk-9591790",
+   "no": 33,
+   "vkId": 9591790,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-l-s-zhivym-lapnikom-nobilis-60597609-9591790",
+   "title": "Композиция L с нобилисом и свечами",
+   "price": 5000,
+   "vkPrice": 5000,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "composition": "Коробка, оазис, нобилис, орхидея цимбидиум, аспарагус, свечи 50 см, серебряный декор, бархатная лента, матовая плёнка",
+   "photo": "img/catalog/vk/9591790-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Высокая новогодняя композиция в белом коробе с нобилисом, белыми орхидеями и длинными свечами",
+   "note": "Размер L.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/9591790-3",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/9591790-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-5131699",
+   "no": 37,
+   "vkId": 5131699,
+   "vkUrl": "https://vk.com/market/product/ogromny-rozovy-buket-60597609-5131699",
+   "title": "Большой розовый букет",
+   "price": 7600,
+   "vkPrice": 7600,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Лизиантус, роза, кустовая роза, эвкалипт, жатый крафт, матовая плёнка",
+   "photo": "img/catalog/vk/5131699-1",
+   "pw": 960,
+   "crop": [
+    0.0,
+    0.0016,
+    1.0
+   ],
+   "alt": "Огромный букет розовых кустовых роз и лизиантуса в розовой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/5131699-2",
+     "pw": 960
+    },
+    {
+     "photo": "img/catalog/vk/5131699-3",
+     "pw": 788
+    }
+   ]
+  },
+  {
+   "id": "vk-8763992",
+   "no": 24,
+   "vkId": 8763992,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-8763992",
+   "title": "15 роз и 15 альстромерий",
+   "price": 6550,
+   "vkPrice": 6550,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Роза 15, альстромерия 15, матовая плёнка, жатый крафт, лента",
+   "photo": "img/catalog/vk/8763992-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Большой букет малиновых роз и альстромерии в красной упаковке в руках у девушки",
+   "more": [
+    {
+     "photo": "img/catalog/vk/8763992-1",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-9591801",
+   "no": 34,
+   "vkId": 9591801,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-m-v-korobe-s-zhivym-lapnikom-nobilis-60597609-9591801",
+   "title": "Композиция M с нобилисом в розовом коробе",
+   "price": 2350,
+   "vkPrice": 2350,
+   "cats": [
+    "newyear",
+    "compositions"
+   ],
+   "group": "newyear",
+   "composition": "Коробка, оазис, лапник нобилис, аспарагус, орхидея цимбидиум, серебряный декор, бархатная лента, плёнка",
+   "photo": "img/catalog/vk/9591801-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Новогодняя композиция в ярко-розовом коробе с хвоей и розовыми орхидеями",
+   "note": "Размер M.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/9591801-1",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/9591801-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-8763993",
+   "no": 23,
+   "vkId": 8763993,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-8763993",
+   "title": "7 роз и 6 альстромерий",
+   "price": 2900,
+   "vkPrice": 2900,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Роза 7, альстромерия 6, матовая плёнка, лента",
+   "photo": "img/catalog/vk/8763993-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Букет малиновых роз и бордовой альстромерии в розовой упаковке в руках у девушки",
+   "more": [
+    {
+     "photo": "img/catalog/vk/8763993-1",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-11005884",
+   "no": 35,
+   "vkId": 11005884,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-11005884",
+   "title": "Букет из хвои с илексом",
+   "price": 3600,
+   "vkPrice": 3600,
+   "cats": [
+    "newyear",
+    "bouquets"
+   ],
+   "group": "newyear",
+   "composition": "Микс хвои, илекс, упаковка",
+   "photo": "img/catalog/vk/11005884-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.1755,
+    1.0
+   ],
+   "alt": "Букет из хвои с красными ягодами илекса",
+   "more": [
+    {
+     "photo": "img/catalog/vk/11005884-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-11850237",
+   "no": 8,
+   "vkId": 11850237,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-11850237",
+   "title": "Пионы и розы в розовой упаковке",
+   "price": 3960,
+   "vkPrice": 3960,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Пион, роза, гипсофила, матовая плёнка, атласная лента",
+   "photo": "img/catalog/vk/11850237-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Букет розовых пионов, малиновых роз и гипсофилы в розовой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/11850237-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-11850233",
+   "no": 9,
+   "vkId": 11850233,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-11850233",
+   "title": "Пионы и розы в белой упаковке",
+   "price": 3960,
+   "vkPrice": 3960,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Роза, пион, гипсофила, матовая плёнка, атласная лента",
+   "photo": "img/catalog/vk/11850233-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Букет розовых пионов, роз и гипсофилы в белой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/11850233-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-13434915",
+   "no": 12,
+   "vkId": 13434915,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-13434915",
+   "title": "Розы, матиола и эустома",
+   "price": 9900,
+   "vkPrice": 9900,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Роза, матиола, эустома, плёнка, атласная лента",
+   "photo": "img/catalog/vk/13434915-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Пышный букет нежно-розовых роз, белой матиолы и эустомы в белой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13434915-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/13434915-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-13434919",
+   "no": 11,
+   "vkId": 13434919,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-v-oazise-60597609-13434919",
+   "title": "Композиция в сумке с хризантемами и розами",
+   "price": 2500,
+   "vkPrice": 2500,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Сумка, оазис, хризантема кустовая, роза кустовая, альстромерия, лимониум, атласная лента",
+   "photo": "img/catalog/vk/13434919-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Композиция с белыми хризантемами и кремовыми розами в сумке с ручками",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13434919-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/13434919-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-5131730",
+   "no": 29,
+   "vkId": 5131730,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-982965039-v-korobe-60597609-5131730",
+   "title": "Пионы и диантус в коробке",
+   "price": 6600,
+   "vkPrice": 6600,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Коробка, оазис, салал, писташ, пион, диантус",
+   "photo": "img/catalog/vk/5131730-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0319,
+    1.0
+   ],
+   "alt": "Коробка в горошек с розовыми пионами и диантусом",
+   "more": [
+    {
+     "photo": "img/catalog/vk/5131730-1",
+     "pw": 1036
+    },
+    {
+     "photo": "img/catalog/vk/5131730-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-4861787",
+   "no": 40,
+   "vkId": 4861787,
+   "vkUrl": "https://vk.com/market/product/nezhny-snezhny-60597609-4861787",
+   "title": "Белые ранункулюсы и эвкалипт",
+   "price": 12500,
+   "vkPrice": 12500,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Ранункулюс, эвкалипт, крафт",
+   "photo": "img/catalog/vk/4861787-2",
+   "pw": 1076,
+   "crop": [
+    0.0019,
+    0.0,
+    0.9963
+   ],
+   "alt": "Букет белых ранункулюсов с эвкалиптом в крафтовой упаковке в руках у девушки"
+  },
+  {
+   "id": "vk-10049761",
+   "no": 17,
+   "vkId": 10049761,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-v-korzine-60597609-10049761",
+   "title": "Корзина с орхидеями цимбидиум",
+   "price": 11000,
+   "vkPrice": 11000,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Корзина, оазис, эвкалипт, цимбидиум, эустома, вибурнум, плёнка, лента",
+   "photo": "img/catalog/vk/10049761-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Белая плетёная корзина с розовыми орхидеями и зелёным вибурнумом в руках у девушки на улице",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10049761-3",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/10049761-2",
+     "pw": 948
+    }
+   ]
+  },
+  {
+   "id": "vk-10049574",
+   "no": 18,
+   "vkId": 10049574,
+   "vkUrl": "https://vk.com/market/product/korzina-tsvetov-60597609-10049574",
+   "title": "Корзина с розами Кенди Лайт",
+   "price": 6000,
+   "vkPrice": 6000,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Корзина, оазис, эвкалипт, роза Кенди Лайт, диантус, матовая плёнка",
+   "photo": "img/catalog/vk/10049574-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Плетёная корзина с кремовыми пионовидными розами и эвкалиптом",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10049574-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-10049568",
+   "no": 19,
+   "vkId": 10049568,
+   "vkUrl": "https://vk.com/market/product/korob-s-tsvetami-60597609-10049568",
+   "title": "Розы и эустома в круглой коробке",
+   "price": 6300,
+   "vkPrice": 6300,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Круглая коробка, оазис, эвкалипт, роза Эквадор, диантус, эустома, матовая плёнка, атласная лента",
+   "photo": "img/catalog/vk/10049568-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Круглая бежевая коробка с малиновыми розами и эустомой в руках у девушки",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10049568-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-10005987",
+   "no": 20,
+   "vkId": 10005987,
+   "vkUrl": "https://vk.com/market/product/korob-s-tsvetami-i-sladostyami-60597609-10005987",
+   "title": "Короб с цветами и сладостями",
+   "price": 6000,
+   "vkPrice": 6000,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Коробка с выдвижным ящиком, композиция из живых цветов в оазисе, сладости от кондитера",
+   "photo": "img/catalog/vk/10005987-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Коробка с гипсофилой сверху и выдвижным ящиком со сладостями в руках у девушки",
+   "note": "Наполнение ящика на выбор: конфеты, макарон или клубника. Цена в ВК зависит от наполнения.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10005987-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/10005987-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-10003081",
+   "no": 22,
+   "vkId": 10003081,
+   "vkUrl": "https://vk.com/market/product/korob-s-tsvetami-i-sladostyami-60597609-10003081",
+   "title": "Композиция в коробке с макарони",
+   "price": 8500,
+   "vkPrice": 8500,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Цветочная композиция в коробке, десерт макарони от кондитера",
+   "photo": "img/catalog/vk/10003081-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Коробка с зелёными орхидеями и белыми цветами и ящиком с макарони",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10003081-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/10003081-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-6807446",
+   "no": 27,
+   "vkId": 6807446,
+   "vkUrl": "https://vk.com/market/product/buket-nevesty-60597609-6807446",
+   "title": "Букет невесты с пионовидными розами",
+   "price": 6100,
+   "vkPrice": 6100,
+   "cats": [
+    "wedding"
+   ],
+   "composition": "Роза кустовая, роза Эквадор пионовидная, хамелациум, эвкалипт, эустома, атласная лента",
+   "photo": "img/catalog/vk/6807446-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Свадебный букет кремовых роз с эвкалиптом и белыми лентами",
+   "more": [
+    {
+     "photo": "img/catalog/vk/6807446-1",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/6807446-3",
+     "pw": 1076
+    }
+   ]
+  },
+  {
+   "id": "vk-5131731",
+   "no": 28,
+   "vkId": 5131731,
+   "vkUrl": "https://vk.com/market/product/buket-nevesty-60597609-5131731",
+   "title": "Букет невесты из эустомы",
+   "price": 3900,
+   "vkPrice": 3900,
+   "cats": [
+    "wedding"
+   ],
+   "composition": "Эустома, эвкалипт, лента",
+   "photo": "img/catalog/vk/5131731-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Круглый свадебный букет белой эустомы на длинных лентах",
+   "more": [
+    {
+     "photo": "img/catalog/vk/5131731-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-5131714",
+   "no": 36,
+   "vkId": 5131714,
+   "vkUrl": "https://vk.com/market/product/kompozitsia-v-shlyapnoy-korobke-60597609-5131714",
+   "title": "Розы и лизиантус в шляпной коробке",
+   "price": 4500,
+   "vkPrice": 4500,
+   "cats": [
+    "compositions"
+   ],
+   "composition": "Коробка, оазис, эвкалипт, роза, лизиантус, матовая плёнка",
+   "photo": "img/catalog/vk/5131714-1",
+   "pw": 1076,
+   "crop": [
+    0.0019,
+    0.0,
+    0.9963
+   ],
+   "alt": "Шляпная коробка в горошек с розовыми розами и сиреневым лизиантусом в руках у девушки"
+  },
+  {
+   "id": "vk-5043841",
+   "no": 39,
+   "vkId": 5043841,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-5043841",
+   "title": "Розы Шиммер и альстромерии",
+   "price": 6000,
+   "vkPrice": 6000,
+   "cats": [
+    "bouquets",
+    "roses"
+   ],
+   "composition": "Роза Шиммер, кустовая роза, альстромерия, эвкалипт",
+   "photo": "img/catalog/vk/5043841-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Раскидистый букет персиковых роз и альстромерии в розовой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/5043841-3",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/5043841-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-10391934",
+   "no": 21,
+   "vkId": 10391934,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-10391934",
+   "title": "Розы, хризантемы и орхидея цимбидиум",
+   "price": 4900,
+   "vkPrice": 4900,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Роза, хризантема, диантус, эвкалипт, седум, эрингиум, орхидея цимбидиум, матовая плёнка",
+   "photo": "img/catalog/vk/10391934-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Большой букет с розовыми розами, орхидеей и эрингиумом в белой упаковке",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10391934-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/10391934-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-13616122",
+   "no": 4,
+   "vkId": 13616122,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-13616122",
+   "title": "Лунная гвоздика и пионовидные розы",
+   "price": 12000,
+   "vkPrice": 12000,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Лунная гвоздика, пионовидная роза Candylight, сантини, рускус, лимониум, матовая плёнка",
+   "photo": "img/catalog/vk/13616122-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0059,
+    1.0
+   ],
+   "alt": "Круглый букет с фиолетовой гвоздикой, белыми сантини и кремовыми розами на улице",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13616122-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/13616122-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-12281183",
+   "no": 7,
+   "vkId": 12281183,
+   "vkUrl": "https://vk.com/market/product/avtorsky-buket-ot-marii-zverevoy-60597609-12281183",
+   "title": "Авторский букет Марии Зверевой",
+   "price": 6500,
+   "vkPrice": 6500,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Аспидистра, эвкалипт, хризантема одноцветковая, диантус, роза пионовидная кустовая, каркас, атласная лента",
+   "photo": "img/catalog/vk/12281183-1",
+   "pw": 768,
+   "crop": [
+    0.0,
+    0.075,
+    1.0
+   ],
+   "alt": "Авторский букет с красными, бордовыми и персиковыми цветами на фоне старого деревянного забора",
+   "note": "Предварительный заказ.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/12281183-2",
+     "pw": 768
+    },
+    {
+     "photo": "img/catalog/vk/12281183-3",
+     "pw": 764
+    }
+   ]
+  },
+  {
+   "id": "vk-10512952",
+   "no": 13,
+   "vkId": 10512952,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-10512952",
+   "title": "Диантус, альстромерия и ковыль",
+   "price": 1750,
+   "vkPrice": 1750,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Диантус, альстромерия, ковыль, эвкалипт, матовая плёнка",
+   "photo": "img/catalog/vk/10512952-3",
+   "pw": 764,
+   "crop": [
+    0.0,
+    0.2258,
+    1.0
+   ],
+   "alt": "Букет розового диантуса и белой альстромерии",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10512952-1",
+     "pw": 764
+    }
+   ]
+  },
+  {
+   "id": "vk-13737953",
+   "no": 1,
+   "vkId": 13737953,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-13737953",
+   "title": "Сиреневые кустовые хризантемы",
+   "price": 950,
+   "vkPrice": 950,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Хризантема кустовая, упаковка, атласная лента",
+   "photo": "img/catalog/vk/13737953-1",
+   "pw": 960,
+   "crop": [
+    0.0,
+    0.0016,
+    1.0
+   ],
+   "alt": "Букет сиреневых кустовых хризантем в сиреневой упаковке в руках у девушки в цветочном салоне"
+  },
+  {
+   "id": "vk-13723724",
+   "no": 2,
+   "vkId": 13723724,
+   "vkUrl": "https://vk.com/market/product/buket-khrizantem-60597609-13723724",
+   "title": "Белые кустовые хризантемы",
+   "price": 950,
+   "vkPrice": 950,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Хризантема кустовая премиум сорт, упаковка, атласная лента",
+   "photo": "img/catalog/vk/13723724-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Букет белых кустовых хризантем в серой упаковке в руках у девушки",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13723724-3",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/13723724-1",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-13723722",
+   "no": 3,
+   "vkId": 13723722,
+   "vkUrl": "https://vk.com/market/product/buket-khrizantem-60597609-13723722",
+   "title": "Розовые кустовые хризантемы",
+   "price": 950,
+   "vkPrice": 950,
+   "cats": [
+    "bouquets"
+   ],
+   "composition": "Хризантема кустовая премиум сорт, упаковка, атласная лента",
+   "photo": "img/catalog/vk/13723722-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Букет розовых кустовых хризантем в розовой упаковке в руках у девушки",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13723722-3",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/13723722-2",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-13036607",
+   "no": 5,
+   "vkId": 13036607,
+   "vkUrl": "https://vk.com/market/product/vopiyusche-nepristoyny-buket-mimozy-60597609-13036607",
+   "title": "Большой букет мимозы",
+   "price": 12000,
+   "vkPrice": 12000,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "mimosa",
+   "composition": "Мимоза",
+   "photo": "img/catalog/vk/13036607-1",
+   "pw": 960,
+   "crop": [
+    0.0,
+    0.0312,
+    1.0
+   ],
+   "alt": "Огромный букет жёлтой мимозы в руках у девушки на заснеженной улице",
+   "more": [
+    {
+     "photo": "img/catalog/vk/13036607-2",
+     "pw": 960
+    }
+   ]
+  },
+  {
+   "id": "vk-11366815",
+   "no": 10,
+   "vkId": 11366815,
+   "vkUrl": "https://vk.com/market/product/buket-60597609-11366815",
+   "title": "33 тюльпана, микс сортов",
+   "price": 3960,
+   "vkPrice": 3960,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "tulips",
+   "composition": "Тюльпаны из Нидерландов, микс сортов, атласная лента",
+   "photo": "img/catalog/vk/11366815-2",
+   "pw": 812,
+   "crop": [
+    0.0478,
+    0.0,
+    0.9044
+   ],
+   "alt": "Букет разноцветных тюльпанов в сиреневой упаковке",
+   "note": "Цена в ВК указана за букет без упаковки.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/11366815-1",
+     "pw": 708
+    }
+   ]
+  },
+  {
+   "id": "vk-10413433",
+   "no": 14,
+   "vkId": 10413433,
+   "vkUrl": "https://vk.com/market/product/buket-shkolny-a-60597609-10413433",
+   "title": "Школьный букет \"А\"",
+   "price": 1490,
+   "vkPrice": 1490,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "school",
+   "composition": "Орхидея цимбидиум 1, альстромерия 2, эрингиум 2, солидаго 2, колос 5, эвкалипт 1, упаковка",
+   "photo": "img/catalog/vk/10413433-3",
+   "pw": 768,
+   "crop": [
+    0.0,
+    0.025,
+    1.0
+   ],
+   "alt": "Небольшой букет с альстромерией, солидаго и колосьями в коричневой упаковке на столе",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10413433-1",
+     "pw": 764
+    },
+    {
+     "photo": "img/catalog/vk/10413433-2",
+     "pw": 768
+    }
+   ]
+  },
+  {
+   "id": "vk-10413436",
+   "no": 15,
+   "vkId": 10413436,
+   "vkUrl": "https://vk.com/market/product/buket-shkolny-b-60597609-10413436",
+   "title": "Школьный букет \"Б\"",
+   "price": 1320,
+   "vkPrice": 1320,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "school",
+   "composition": "Хризантема сантини 2, орхидея цимбидиум 1, эрингиум 1, седум 1, гвоздика кустовая 1, колос 5, упаковка",
+   "photo": "img/catalog/vk/10413436-3",
+   "pw": 764,
+   "crop": [
+    0.0,
+    0.1258,
+    1.0
+   ],
+   "alt": "Небольшой букет с оранжевыми сантини и зелёной орхидеей на стуле рядом со школьным пиджаком",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10413436-2",
+     "pw": 764
+    },
+    {
+     "photo": "img/catalog/vk/10413436-1",
+     "pw": 764
+    }
+   ]
+  },
+  {
+   "id": "vk-10413437",
+   "no": 16,
+   "vkId": 10413437,
+   "vkUrl": "https://vk.com/market/product/buket-shkolny-60597609-10413437",
+   "title": "Школьный букет с диантусом",
+   "price": 1500,
+   "vkPrice": 1500,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "school",
+   "composition": "Диантус 5, ковыль 2, эрингиум 2, альстромерия 2, эвкалипт 2, упаковка",
+   "photo": "img/catalog/vk/10413437-2",
+   "pw": 764,
+   "crop": [
+    0.0,
+    0.0258,
+    1.0
+   ],
+   "alt": "Небольшой букет розового диантуса и альстромерии рядом со школьным рюкзаком",
+   "more": [
+    {
+     "photo": "img/catalog/vk/10413437-3",
+     "pw": 764
+    },
+    {
+     "photo": "img/catalog/vk/10413437-1",
+     "pw": 764
+    }
+   ]
+  },
+  {
+   "id": "vk-8763990",
+   "no": 25,
+   "vkId": 8763990,
+   "vkUrl": "https://vk.com/market/product/101-tyulpan-60597609-8763990",
+   "title": "101 тюльпан",
+   "price": 13330,
+   "vkPrice": 13330,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "tulips",
+   "composition": "101 тюльпан",
+   "photo": "img/catalog/vk/8763990-1",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Огромный букет розовых тюльпанов в крафтовой бумаге в руках у девушки на заснеженной улице",
+   "note": "Предварительный заказ.",
+   "more": [
+    {
+     "photo": "img/catalog/vk/8763990-2",
+     "pw": 1080
+    },
+    {
+     "photo": "img/catalog/vk/8763990-3",
+     "pw": 1080
+    }
+   ]
+  },
+  {
+   "id": "vk-8763989",
+   "no": 26,
+   "vkId": 8763989,
+   "vkUrl": "https://vk.com/market/product/51-tyulpan-60597609-8763989",
+   "title": "51 тюльпан",
+   "price": 5400,
+   "vkPrice": 5400,
+   "cats": [
+    "bouquets"
+   ],
+   "group": "tulips",
+   "composition": "51 тюльпан",
+   "photo": "img/catalog/vk/8763989-2",
+   "pw": 1080,
+   "crop": [
+    0.0,
+    0.0014,
+    1.0
+   ],
+   "alt": "Букет белых тюльпанов в крафтовой бумаге в руках у девушки зимой",
+   "more": [
+    {
+     "photo": "img/catalog/vk/8763989-1",
+     "pw": 1080
+    }
+   ]
+  }
+ ],
+ "panelSample": {
+  "title": "Белые ранункулюсы и эвкалипт",
+  "price": 12500,
+  "category": "bouquets",
+  "photo": "img/catalog/vk/4861787-1",
+  "pw": 1080,
+  "crop": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "alt": "Букет белых ранункулюсов с эвкалиптом крупным планом",
+  "vkId": 4861787,
+  "vkUrl": "https://vk.com/market/product/nezhny-snezhny-60597609-4861787",
+  "composition": "Ранункулюс, эвкалипт, крафт"
+ }
 }
